@@ -20,7 +20,7 @@ export function Footer() {
           <Link href="/docs" className="hover:text-slate-900">
             Documentation
           </Link>
-          <span>Day 1 Foundation Build</span>
+          <span>AI Workload Extraction Active</span>
         </div>
       </div>
     </footer>

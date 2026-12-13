@@ -29,15 +29,16 @@ export default function DocumentationPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Badge variant="default">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Day 1 Documentation</span>
+              <span>Platform Documentation</span>
             </Badge>
           </div>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
             TokenWise Platform Documentation
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
-            Technical reference for the Day 1 workload intake schema,
-            centralized provider catalog, and browser persistence model.
+            Technical reference for TokenWise&apos;s workload schema, Gemini AI
+            extraction pipeline, centralized provider catalog, and browser
+            persistence model.
           </p>
         </div>
 
@@ -151,10 +152,20 @@ export default function DocumentationPage() {
                 rendering.
               </p>
               <p>
-                <strong className="text-slate-900">Roadmap Scope:</strong> AI
-                plain-English extraction (Day 2), verified pricing calculations,
-                optimization modeling, Recharts visualizations, and Supabase
-                report sharing will layer onto these validated schemas.
+                <strong className="text-slate-900">AI Extraction Pipeline:</strong>{" "}
+                Plain-English descriptions are sent to{" "}
+                <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-slate-800">
+                  POST /api/extract-workloads
+                </code>{" "}
+                (backed by Google Gemini 2.5 Flash on the server), strictly
+                validated with Zod, and presented with field provenance for user
+                confirmation before entering the form.
+              </p>
+              <p>
+                <strong className="text-slate-900">Roadmap Scope:</strong>{" "}
+                Verified pricing calculations, optimization modeling, Recharts
+                visualizations, and Supabase report sharing will layer onto
+                these validated schemas.
               </p>
             </CardContent>
           </Card>

@@ -22,8 +22,15 @@ describe("Header & PlainEnglishIntakeSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows honest Day 2 placeholder message when Extract Workloads with AI is clicked", () => {
+  it("inserts example description and validates empty submission client-side", () => {
     render(<PlainEnglishIntakeSection />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /extract workloads with ai/i })
+    );
+    expect(
+      screen.getByText(/please enter a plain-english description/i)
+    ).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: /insert example text/i })
@@ -33,13 +40,6 @@ describe("Header & PlainEnglishIntakeSection", () => {
       /workload description/i
     ) as HTMLTextAreaElement;
     expect(textarea.value).toContain("40,000 chats per month");
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /extract workloads with ai/i })
-    );
-
-    expect(
-      screen.getByText(/ai workload extraction is coming in day 2/i)
-    ).toBeInTheDocument();
+    expect(textarea.value).toContain("200,000 support tickets");
   });
 });

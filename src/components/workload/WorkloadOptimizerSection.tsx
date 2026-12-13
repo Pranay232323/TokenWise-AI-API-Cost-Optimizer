@@ -1,6 +1,15 @@
-import { WorkloadForm } from "@/components/workload/WorkloadForm";
+import {
+  WorkloadForm,
+  type IncomingWorkloadImport,
+} from "@/components/workload/WorkloadForm";
 
-export function WorkloadOptimizerSection() {
+interface WorkloadOptimizerSectionProps {
+  incomingImport?: IncomingWorkloadImport | null;
+}
+
+export function WorkloadOptimizerSection({
+  incomingImport,
+}: WorkloadOptimizerSectionProps = {}) {
   return (
     <section
       id="optimizer"
@@ -20,14 +29,14 @@ export function WorkloadOptimizerSection() {
               Configure Your AI Workloads
             </h2>
             <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-              Add one or more production AI workloads below. Your entries are
-              validated with Zod and automatically persisted in local browser
-              storage.
+              Add one or more production AI workloads below, or extract them
+              from plain English below. Your entries are validated with Zod and
+              automatically persisted in local browser storage.
             </p>
           </div>
         </div>
 
-        <WorkloadForm />
+        <WorkloadForm incomingImport={incomingImport} />
       </div>
     </section>
   );

@@ -4,19 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const STEPS = [
   {
     step: "01",
-    title: "Define Your AI Workloads",
+    title: "Define or Extract Workloads",
     status: "Available Now",
     statusVariant: "default" as const,
     description:
-      "Capture each production use case with provider, model, request volume, token shape, quality tolerance, prompt-prefix repetition, and batching flexibility.",
+      "Enter production workloads manually or extract them from plain English with Gemini AI, complete with provenance badges and missing-field review.",
   },
   {
     step: "02",
-    title: "Extract & Benchmark Spend",
+    title: "Calculate & Optimize Spend",
     status: "Coming Next",
     statusVariant: "secondary" as const,
     description:
-      "Parse plain-English architecture notes into structured workloads and evaluate costs against verified provider pricing, caching, routing, and batch tiers.",
+      "Evaluate monthly costs against verified official provider pricing, cheaper model alternatives, prompt caching, routing, and 24-hour batching.",
   },
   {
     step: "03",

@@ -29,17 +29,39 @@ import type { WorkloadDataOrigin, WorkloadInput } from "@/types/workload";
 
 const INITIAL_WORKLOAD_ID = "starter-workload-1";
 
+export interface IncomingWorkloadImport {
+  batchId: string;
+  workloads: WorkloadInput[];
+}
+
+interface WorkloadFormProps {
+  incomingImport?: IncomingWorkloadImport | null;
+}
+
+function isBlankStarterRow(item: WorkloadInput | undefined): boolean {
+  if (!item) return false;
+  return (
+    !item.name.trim() &&
+    !item.provider &&
+    !item.model &&
+    item.monthlyRequests === "" &&
+    item.avgInputTokens === "" &&
+    item.avgOutputTokens === ""
+  );
+}
+
 const workloadFormResolver = zodResolver(
   workloadCollectionSchema
 ) as unknown as Resolver<WorkloadFormValues>;
 
-export function WorkloadForm() {
+export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
   const [submitStatus, setSubmitStatus] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
   const skipNextPersistRef = useRef(false);
+  const lastProcessedBatchIdRef = useRef<string | null>(null);
 
   const {
     register,
@@ -102,6 +124,50 @@ export function WorkloadForm() {
       persistWorkloads(watchedWorkloads as WorkloadInput[]);
     }
   }, [hasHydrated, persistWorkloads, watchedWorkloads]);
+
+  useEffect(() => {
+    if (
+      !incomingImport ||
+      incomingImport.workloads.length === 0 ||
+      incomingImport.batchId === lastProcessedBatchIdRef.current
+    ) {
+      return;
+    }
+
+    lastProcessedBatchIdRef.current = incomingImport.batchId;
+
+    const shouldReplaceBlankStarter =
+      currentWorkloads.length === 1 &&
+      dataOrigin !== "example" &&
+      isBlankStarterRow(currentWorkloads[0]);
+
+    const nextWorkloads = shouldReplaceBlankStarter
+      ? incomingImport.workloads
+      : [...currentWorkloads, ...incomingImport.workloads];
+
+    skipNextPersistRef.current = true;
+    setDataOrigin("user");
+    dismissNotice();
+    reset({ workloads: nextWorkloads });
+    if (hasHydrated) {
+      persistWorkloads(nextWorkloads, "user");
+    }
+    setSubmitStatus({
+      type: "success",
+      message: `Added ${incomingImport.workloads.length} extracted workload${
+        incomingImport.workloads.length === 1 ? "" : "s"
+      } from your plain-English description and saved locally.`,
+    });
+  }, [
+    currentWorkloads,
+    dataOrigin,
+    dismissNotice,
+    hasHydrated,
+    incomingImport,
+    persistWorkloads,
+    reset,
+    setDataOrigin,
+  ]);
 
   const handleUserEdit = useCallback(() => {
     if (dataOrigin === "example") {
