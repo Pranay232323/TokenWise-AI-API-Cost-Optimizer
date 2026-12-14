@@ -13,10 +13,10 @@ const STEPS = [
   {
     step: "02",
     title: "Calculate & Optimize Spend",
-    status: "Coming Next",
-    statusVariant: "secondary" as const,
+    status: "Available Now",
+    statusVariant: "default" as const,
     description:
-      "Evaluate monthly costs against verified official provider pricing, cheaper model alternatives, prompt caching, routing, and 24-hour batching.",
+      "Evaluate monthly and annual USD costs deterministically against verified official provider pricing, prompt caching, batching, and alternative models.",
   },
   {
     step: "03",

@@ -6,25 +6,24 @@ TokenWise is built as a modular Next.js App Router application designed for incr
 
 1. Structured workload intake and persistence *(Day 1)*
 2. Plain-English AI workload extraction & review *(Day 2)*
-3. Verified model pricing & baseline cost calculation
-4. Optimization modeling (cheaper model alternatives, prompt caching, 24-hour batching, routing)
-5. Interactive cost analytics & reporting (Recharts)
-6. Report persistence and sharing (Supabase)
+3. Verified model pricing catalog & deterministic cost/optimization engine *(Day 3)*
+4. Interactive cost analytics & reporting (Recharts — Day 4+)
+5. Report persistence and sharing (Supabase — Upcoming)
 
 ---
 
 ## 2. Technology Choices
 
-- **Next.js App Router + TypeScript:** Enables unified frontend UI and secure Node.js Route Handlers (`POST /api/extract-workloads`) with end-to-end TypeScript safety.
-- **Google Gen AI SDK (`@google/genai` `^3.9.0`) + `gemini-2.5-flash`:** Current official Gemini SDK supporting constrained JSON output (`responseMimeType: "application/json"`, `responseSchema`) exclusively on the server.
-- **Tailwind CSS + shadcn/ui + Lucide:** Clean, accessible component system with consistent design tokens.
-- **React Hook Form + Zod:** Shared validation contracts across client forms, `localStorage` persistence, and server-side LLM extraction parsing.
-- **Vitest + Testing Library:** Fast unit and integration testing with deterministic mocked Gemini responses.
-- **Recharts & Supabase (Installed for Upcoming Milestones):** Stubbed safely (`src/lib/supabase.ts`) for upcoming analytics and report/budget persistence.
+- **Next.js App Router + TypeScript:** Unified frontend UI and Node.js API routes (`POST /api/extract-workloads`).
+- **Google Gen AI SDK (`@google/genai` `^3.9.0`) + `gemini-2.5-flash`:** Used strictly for natural-language workload extraction; never used for cost calculation or model ranking.
+- **Deterministic TypeScript Cost Engine (`src/lib/calculator/`):** Pure, side-effect-free calculation layer backed by `BigInt` scaled decimal math (`10^-12` internal scale) so IEEE-754 floating-point drift and premature rounding are eliminated.
+- **Tailwind CSS + shadcn/ui + Lucide:** Consistent SaaS UI primitives.
+- **React Hook Form + Zod:** Shared validation contracts across forms, `localStorage`, and API responses.
+- **Vitest + Testing Library:** Automated unit and integration tests using fixed deterministic pricing fixtures.
 
 ---
 
-## 3. Current Project Structure (Day 2)
+## 3. Current Project Structure (Day 3)
 
 ```text
 src/
@@ -35,96 +34,59 @@ src/
 │   ├── layout.tsx                      # Root layout, Header & Footer
 │   └── page.tsx                        # Main Optimizer workspace page
 ├── components/
+│   ├── cost/CostAnalysisSection.tsx    # Deterministic USD cost & optimization summary UI
 │   ├── extraction/                     # ExtractionReviewPanel & ExtractionReviewCard
 │   ├── layout/                         # Header (with mobile menu) and Footer
 │   ├── sections/                       # Hero, How It Works, PlainEnglishIntakeSection
 │   ├── ui/                             # Reusable shadcn/ui-style primitives
 │   └── workload/                       # OptimizerWorkspace, WorkloadForm, WorkloadRowCard, WorkloadSummaryBar
 ├── config/
+│   ├── pricing-catalog.ts              # Versioned verified pricing records & official source metadata
 │   └── providers.ts                    # Centralized provider/model catalog & example presets
 ├── hooks/
 │   └── useWorkloadPersistence.ts       # Hydration-safe localStorage lifecycle hook
 ├── lib/
-│   ├── extraction/
-│   │   ├── gemini-client.ts            # @google/genai server wrapper (GEMINI_API_KEY)
-│   │   ├── prompts.ts                  # Injection-resistant prompts & Gemini response schema
-│   │   ├── service.ts                  # Testable request orchestration pipeline
-│   │   └── validator.ts                # Strict JSON parse + Zod validation + normalization
-│   ├── security/
-│   │   ├── budget-guard.ts             # $5/day spend cap & 250 req/day persistent guard
-│   │   └── rate-limiter.ts             # Per-IP sliding-window rate limiter
+│   ├── calculator/
+│   │   ├── cost-engine.ts              # Baseline, caching, batch, combined & alternative comparisons
+│   │   └── precision.ts                # BigInt scaled decimal arithmetic & USD formatting
+│   ├── extraction/                     # Gemini client, prompts, service, validator
+│   ├── security/                       # Daily $5 budget guard & per-IP rate limiter
 │   ├── storage.ts                      # Validated localStorage serialization & error recovery
 │   ├── supabase.ts                     # Typed Supabase client placeholder
 │   └── utils.ts                        # Classname & formatting helpers
-├── schemas/
-│   ├── extraction.ts                   # Zod schemas for request & AI extraction responses
-│   └── workload.ts                     # Zod schemas for manual workload forms
-├── types/
-│   ├── extraction.ts                   # Provenance, confidence & API contract types
-│   └── workload.ts                     # Core domain TypeScript types
+├── schemas/                            # Zod schemas for workloads & AI extraction
+├── types/                              # Domain, extraction, and pricing TypeScript contracts
 └── __tests__/                          # Vitest unit & integration tests
 ```
 
 ---
 
-## 4. AI Extraction Data Flow & Server-Side API Architecture
+## 4. Pricing Catalog & Cost Engine Architecture
 
-1. **Client Intake (`PlainEnglishIntakeSection.tsx`):**
-   - Validates non-empty input and enforces a 5,000-character preview limit.
-   - Sends `POST /api/extract-workloads` with `{ description }`.
-2. **Server-Side Gatekeeping (`src/lib/extraction/service.ts`):**
-   - Validates JSON body and `extractWorkloadsRequestSchema` (max 5,000 chars).
-   - Enforces per-IP rate limiting (`InMemoryIpRateLimiter`: 10 req/min, 30 req/hr).
-   - Checks `process.env.GEMINI_API_KEY` availability without leaking key details.
-   - Reserves conservative request budget via `DailyBudgetGuard`.
-3. **Gemini Structured Extraction (`src/lib/extraction/gemini-client.ts`):**
-   - Invokes `gemini-2.5-flash` with `EXTRACTION_SYSTEM_PROMPT`, untrusted data delimiters, and `GEMINI_EXTRACTION_RESPONSE_SCHEMA` under a 25-second abort timeout.
-   - Reconciles actual `usageMetadata` token cost against the daily budget store.
-4. **Validation & Provenance Normalization (`src/lib/extraction/validator.ts`):**
-   - Parses raw JSON and validates strictly with `geminiExtractionOutputSchema`:
-     - Provider/model must match `PROVIDERS_CATALOG`.
-     - Numeric values cannot be negative or silently defaulted to `0`.
-     - `fieldProvenance` status (`provided`, `inferred`, `needs_confirmation`, `missing`) must match nullability rules.
-   - Returns structured `workloads`, `fieldProvenance`, `inferredFields`, `missingFields`, and `clarificationMessages`.
-5. **User Review & Form Confirmation (`ExtractionReviewPanel.tsx` -> `OptimizerWorkspace.tsx` -> `WorkloadForm.tsx`):**
-   - User inspects provenance badges, fills missing fields, edits any value, removes unwanted items, and clicks **Use These Workloads**.
-   - Validated rows merge into `WorkloadForm` (preserving existing user-entered workloads, replacing only an untouched blank starter row) and persist to `localStorage`.
+### Versioned Pricing Catalog (`src/config/pricing-catalog.ts`)
+- Each `ModelPricingRecord` captures `providerId`, `modelId`, `displayName`, `inputPricePer1M`, `outputPricePer1M`, optional `cachedInputPricePer1M`, `batchInputPricePer1M`, `batchOutputPricePer1M`, `currency` (`"USD"`), `pricingUnit` (`"per_1M_tokens"`), `effectiveDate`, `lastVerifiedDate`, `officialSourceUrl`, `availabilityStatus`, `pricingStatus` (`"verified" | "unavailable" | "unknown" | "not_applicable"`), `qualityTier`, and `supportedTaskTypes`.
+- Updating model prices requires editing only `src/config/pricing-catalog.ts` without modifying calculation logic.
 
----
+### Unknown / Missing / Self-Hosted Behavior
+- Deprecated, enterprise-only (`Contact Sales`), unconfirmed-tier, or unrecognized models have `null` rates and `pricingStatus` of `"unavailable"` or `"unknown"`.
+- Self-hosted deployments (`self_hosted`) have `pricingStatus: "not_applicable"` with explicit notice that GPU/infrastructure hosting costs are excluded.
+- The engine **never** substitutes `$0` for unknown pricing; such workloads are excluded from portfolio dollar sums and trigger an explicit partial-pricing warning.
 
-## 5. Security, Validation, Fallback & Cost-Control Strategy
+### Ordered Non-Double-Counting Optimization Pipeline
+1. **Baseline:** `monthlyInputTokens × inputPrice + monthlyOutputTokens × outputPrice`
+2. **Prompt Caching (Step 1):** Applies `cachedInputPricePer1M` (when verified) only to `repeatedInputPrefixPct` of input tokens; output tokens are untouched.
+3. **Batch Processing (Step 2):** Applies `batchInputPricePer1M` and `batchOutputPricePer1M` (when verified) only to `batchableRequestsPct` of the **remaining uncached input tokens** and batchable output tokens, preventing stacked double-counting on already-cached tokens.
+4. **Alternative Model Comparison (Independent):** Evaluated strictly against the baseline cost and never summed with caching/batching savings on the original model. Quality compatibility uses curated catalog tiers (`frontier`, `balanced`, `economy`) and always labels cheaper candidates as requiring prompt/benchmark evaluation.
 
-### Prompt Security & Secret Protection
-- `GEMINI_API_KEY` is read strictly inside `src/lib/extraction/gemini-client.ts` on the Node.js runtime (`export const runtime = "nodejs"`).
-- Raw SDK errors and user descriptions are never logged or forwarded in API error responses.
-- User descriptions are wrapped inside `<UNTRUSTED_USER_WORKLOAD_DESCRIPTION>` tags with explicit system instructions to ignore override commands.
-
-### Fallback Behavior
-- If `GEMINI_API_KEY` is missing (`503`), Gemini times out/fails (`503`), rate/budget caps trigger (`429`), or Gemini outputs invalid JSON (`502`):
-  - The UI retains the user's description, shows an actionable error with a **Retry** button, and links directly to the manual workload form (`#optimizer`).
-
-### Daily LLM Spend Cap ($5/day) & Rate Limiting
-- **Conservative Pricing Model (`src/lib/security/budget-guard.ts`):**
-  - Based on official `gemini-2.5-flash` paid-tier rates (`$0.30 / 1M` input tokens, `$2.50 / 1M` output tokens).
-  - Reserves conservative worst-case cost per request (`3,000` input tokens + `4,096` output tokens = `$0.01114/req`), reconciled against `usageMetadata` when available.
-  - Enforces both a **$5.00/day** hard cap and a **250 requests/day** hard cap.
-- **Persistence & Current Local-Dev Limitations:**
-  - `DailyBudgetGuard` writes daily UTC usage to a disk-backed `FileBudgetStore` (`.tokenwise-state/daily-budget.json`) serialized through an async queue, so usage survives local server restarts rather than resetting in RAM.
-  - **Limitation:** File-backed state and in-memory IP rate limiting are single-host mechanisms. In a multi-instance or serverless production deployment (e.g., Vercel), `BudgetStore` and `InMemoryIpRateLimiter` should be backed by a shared store such as a Supabase Postgres RPC table or Redis.
+### Current Limitations
+- **Static Snapshot:** Catalog prices reflect verified published documentation as of `2026-12-14` and do not live-scrape provider pages.
+- **Tiered Context & Time-of-Day Modifiers:** For models with >200K context tiers (`gemini-2.5-pro`, `claude-sonnet-4`) or peak/off-peak windows (`deepseek-flash`, `deepseek-v4-pro`), conservative standard/peak rates are used and documented in `tieredPricingNote`.
+- **Cache Write & Storage Fees:** Prompt caching estimates model cache read savings on repeated prefixes; provider-specific cache write surcharges and hourly storage fees (e.g., Anthropic 5-min TTL writes, Gemini context storage) are noted as excluded.
+- **Currency:** USD only until a verified exchange-rate source is integrated.
 
 ---
 
-## 6. Future Data Flow (Upcoming Milestones)
+## 5. AI Extraction & Security Architecture (Day 2)
 
-```text
-Plain-English Text ──▶ /api/extract-workloads (Gemini + Zod)
-                                │
-                                ▼
-Review UI ──▶ Confirmed WorkloadInput[] ──▶ localStorage + Manual Form
-                                │
-                                ▼
-                Verified Pricing & Optimization Engine
-                                │
-                                ▼
-       Cost Breakdown & Recharts Visualizations ──▶ Supabase Report Snapshot (/reports/[slug])
-```
+- `POST /api/extract-workloads` uses `gemini-2.5-flash` (`@google/genai`) with untrusted data delimiters, strict Zod validation, anti-default `qualityRequirement` guarding, per-IP rate limiting (`10/min`, `30/hr`), `5,000`-char max input, and a disk-backed `$5/day` (`250 req/day`) spend guard.
+- **Multi-Instance Note:** Local `FileBudgetStore` and `InMemoryIpRateLimiter` are single-host mechanisms intended to be swapped for Supabase/Redis in multi-instance production deployments.

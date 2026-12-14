@@ -63,7 +63,7 @@ export function WorkloadSummaryBar({
           )}
         </div>
         <p className="text-xs text-slate-500">
-          Cost calculation and model recommendations activate in upcoming milestones.
+          Deterministic USD cost analysis updates live below for verified models.
         </p>
       </div>
 

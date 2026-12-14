@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CostAnalysisSection } from "@/components/cost/CostAnalysisSection";
 import { WorkloadRowCard } from "@/components/workload/WorkloadRowCard";
 import { WorkloadSummaryBar } from "@/components/workload/WorkloadSummaryBar";
 import {
@@ -427,6 +428,8 @@ export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
           </div>
         )}
       </form>
+
+      <CostAnalysisSection workloads={currentWorkloads} />
     </div>
   );
 }

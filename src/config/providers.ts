@@ -9,16 +9,16 @@ import type {
 /**
  * Centralized provider and model catalog configuration.
  *
- * IMPORTANT: No model pricing or benchmark scores are stored here yet.
- * Pricing and verified model metadata will be synced from official provider
- * documentation in a subsequent milestone.
+ * Pricing records live separately in src/config/pricing-catalog.ts with
+ * verification metadata, official source URLs, and explicit unknown/unavailable
+ * statuses where official per-token API rates cannot be verified.
  */
 export const PROVIDERS_CATALOG: readonly ProviderCatalogEntry[] = [
   {
     id: "openai",
     label: "OpenAI",
     shortDescription: "GPT flagship, mini, and reasoning model families.",
-    pricingStatusNote: "Pricing sync scheduled for optimization engine milestone.",
+    pricingStatusNote: "Verified standard, cached input, and Batch API pricing available.",
     models: [
       { id: "gpt-4o", label: "GPT-4o (Flagship multimodal)", category: "General & Multimodal" },
       { id: "gpt-4o-mini", label: "GPT-4o mini (High-throughput)", category: "Cost-efficient" },
@@ -31,29 +31,31 @@ export const PROVIDERS_CATALOG: readonly ProviderCatalogEntry[] = [
     id: "anthropic",
     label: "Anthropic",
     shortDescription: "Claude Opus, Sonnet, and Haiku model tiers.",
-    pricingStatusNote: "Pricing sync scheduled for optimization engine milestone.",
+    pricingStatusNote: "Verified standard, prompt caching (read), and Message Batches pricing.",
     models: [
-      { id: "claude-sonnet-4", label: "Claude Sonnet (Balanced)", category: "Balanced" },
-      { id: "claude-opus-4", label: "Claude Opus (Frontier)", category: "Frontier" },
-      { id: "claude-haiku-3.5", label: "Claude Haiku (Low-latency)", category: "Fast & Efficient" },
+      { id: "claude-sonnet-4", label: "Claude Sonnet 4 (Balanced)", category: "Balanced" },
+      { id: "claude-opus-4", label: "Claude Opus 4 (Frontier)", category: "Frontier" },
+      { id: "claude-haiku-4-5", label: "Claude Haiku 4.5 (Fast & Efficient)", category: "Fast & Efficient" },
+      { id: "claude-haiku-3.5", label: "Claude Haiku 3.5 (Legacy / Retired)", category: "Legacy" },
     ],
   },
   {
     id: "google_gemini",
     label: "Google Gemini",
     shortDescription: "Gemini Pro and Flash models for context-heavy workloads.",
-    pricingStatusNote: "Pricing sync scheduled for optimization engine milestone.",
+    pricingStatusNote: "Verified standard, context caching, and Batch API pricing.",
     models: [
       { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro (Frontier reasoning)", category: "Frontier" },
       { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (Balanced speed)", category: "Balanced" },
-      { id: "gemini-2.0-flash-lite", label: "Gemini 2.0 Flash-Lite (High volume)", category: "High-volume" },
+      { id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash-Lite (High volume)", category: "High-volume" },
+      { id: "gemini-2.0-flash-lite", label: "Gemini 2.0 Flash-Lite (Deprecated)", category: "Legacy" },
     ],
   },
   {
     id: "mistral",
     label: "Mistral",
     shortDescription: "Mistral Large, Small, and Codestral commercial endpoints.",
-    pricingStatusNote: "Pricing sync scheduled for optimization engine milestone.",
+    pricingStatusNote: "Verified standard, prompt caching, and Batch API pricing.",
     models: [
       { id: "mistral-large-latest", label: "Mistral Large", category: "Flagship" },
       { id: "mistral-small-latest", label: "Mistral Small", category: "Fast & Efficient" },
@@ -63,23 +65,57 @@ export const PROVIDERS_CATALOG: readonly ProviderCatalogEntry[] = [
   {
     id: "deepseek",
     label: "DeepSeek",
-    shortDescription: "DeepSeek Chat and R1 reasoning API endpoints.",
-    pricingStatusNote: "Pricing sync scheduled for optimization engine milestone.",
+    shortDescription: "DeepSeek V4 Flash and Pro API endpoints (peak/off-peak).",
+    pricingStatusNote: "Verified DeepSeek V4 peak pricing; legacy V3 IDs retired.",
     models: [
-      { id: "deepseek-chat", label: "DeepSeek Chat (V3 series)", category: "General" },
-      { id: "deepseek-reasoner", label: "DeepSeek Reasoner (R1 series)", category: "Reasoning" },
+      { id: "deepseek-flash", label: "DeepSeek Flash (V4 series)", category: "General & Reasoning" },
+      { id: "deepseek-v4-pro", label: "DeepSeek V4 Pro (Frontier)", category: "Frontier" },
+      { id: "deepseek-chat", label: "DeepSeek Chat (Retired V3 alias)", category: "Legacy" },
+      { id: "deepseek-reasoner", label: "DeepSeek Reasoner (Retired R1 alias)", category: "Legacy" },
+    ],
+  },
+  {
+    id: "groq",
+    label: "Groq",
+    shortDescription: "High-speed serverless & enterprise inference on Groq LPU.",
+    pricingStatusNote: "Self-serve GPT-OSS pricing verified; Llama tiers enterprise-only.",
+    models: [
+      { id: "openai/gpt-oss-120b", label: "GPT-OSS 120B (Groq Self-Serve)", category: "Open-Weight 120B" },
+      { id: "openai/gpt-oss-20b", label: "GPT-OSS 20B (Groq Self-Serve)", category: "Open-Weight 20B" },
+      { id: "llama-3.3-70b-versatile", label: "Llama 3.3 70B Versatile (Enterprise)", category: "Enterprise" },
+      { id: "llama-3.1-8b-instant", label: "Llama 3.1 8B Instant (Enterprise)", category: "Enterprise" },
+    ],
+  },
+  {
+    id: "together_ai",
+    label: "Together AI",
+    shortDescription: "Serverless open-weight inference hosted on Together AI.",
+    pricingStatusNote: "Verified serverless rates for Llama 3.3 70B Turbo & Qwen 2.5 72B.",
+    models: [
+      { id: "meta-llama/Llama-3.3-70B-Instruct-Turbo", label: "Llama 3.3 70B Instruct Turbo", category: "Open-Weight 70B" },
+      { id: "Qwen/Qwen2.5-72B-Instruct-Turbo", label: "Qwen 2.5 72B Instruct Turbo", category: "Open-Weight 72B" },
+      { id: "mistralai/Mixtral-8x7B-Instruct-v0.1", label: "Mixtral 8x7B Instruct (Dedicated / Legacy)", category: "MoE Open-Weight" },
+    ],
+  },
+  {
+    id: "self_hosted",
+    label: "Self-Hosted (Own Infrastructure)",
+    shortDescription: "Models deployed on your own GPUs, VPC, or Kubernetes clusters.",
+    pricingStatusNote: "API token pricing is N/A; infrastructure & GPU costs are excluded.",
+    models: [
+      { id: "self-hosted-custom", label: "Self-Hosted Open-Weight / Custom Deployment", category: "Self-Hosted" },
     ],
   },
   {
     id: "hosted_open_weight",
-    label: "Hosted Open-Weight (Groq / Together)",
-    shortDescription: "Llama, Qwen, and Mixtral served via inference providers.",
-    pricingStatusNote: "Pricing sync scheduled for optimization engine milestone.",
+    label: "Hosted Open-Weight (Unspecified Host)",
+    shortDescription: "Legacy generic open-weight group — pick Groq or Together AI for verified rates.",
+    pricingStatusNote: "Select Groq or Together AI directly for host-specific verified pricing.",
     models: [
-      { id: "llama-3.3-70b-instruct", label: "Llama 3.3 70B Instruct (Groq / Together)", category: "Open-Weight 70B" },
-      { id: "llama-3.1-8b-instruct", label: "Llama 3.1 8B Instruct (Groq / Together)", category: "Open-Weight 8B" },
-      { id: "qwen-2.5-72b-instruct", label: "Qwen 2.5 72B Instruct (Together)", category: "Open-Weight 72B" },
-      { id: "mixtral-8x7b-instruct", label: "Mixtral 8x7B Instruct", category: "MoE Open-Weight" },
+      { id: "llama-3.3-70b-instruct", label: "Llama 3.3 70B Instruct (Select host for pricing)", category: "Open-Weight 70B" },
+      { id: "llama-3.1-8b-instruct", label: "Llama 3.1 8B Instruct (Select host for pricing)", category: "Open-Weight 8B" },
+      { id: "qwen-2.5-72b-instruct", label: "Qwen 2.5 72B Instruct (Select host for pricing)", category: "Open-Weight 72B" },
+      { id: "mixtral-8x7b-instruct", label: "Mixtral 8x7B Instruct (Select host for pricing)", category: "MoE Open-Weight" },
     ],
   },
 ] as const;

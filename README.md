@@ -8,28 +8,67 @@ TokenWise is a SaaS web application that helps developers, startups, and enginee
 
 ## Current Implementation Status
 
-**Current Milestone:** Day 2 — AI-Powered Plain-English Workload Extraction
+**Current Milestone:** Day 3 — Verified Pricing Data + Deterministic Cost Engine
 
-### Completed (Day 1 + Day 2)
+### Completed (Day 1 + Day 2 + Day 3)
 - Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui foundation
-- Responsive SaaS layout (Header with mobile navigation, Hero, Workload Optimizer, Plain-English AI Intake & Review, How It Works, and `/docs` Documentation page)
-- Centralized provider and model configuration supporting 6 providers:
-  - OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, Hosted Open-Weight Models (Groq / Together)
+- Responsive SaaS layout (Header with mobile navigation, Hero, Workload Optimizer, Plain-English AI Intake & Review, Deterministic Cost Analysis, How It Works, and `/docs` Documentation page)
+- Centralized provider/model catalog supporting OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, Groq, Together AI, Self-Hosted (infra excluded), and legacy generic open-weight entries
 - Multi-row interactive workload input form with React Hook Form + Zod validation + hydration-safe `localStorage` persistence
 - **Server-side Gemini AI Extraction (`POST /api/extract-workloads`):**
-  - Powered by `@google/genai` (`^3.9.0`) using `gemini-2.5-flash` with structured JSON schema decoding
-  - Prompt-injection-resistant prompt engineering (`PROMPTS.md`)
-  - Strict Zod output validation mapping strictly to the centralized provider/model catalog
-  - Field-level provenance (`provided`, `inferred`, `needs_confirmation`, `missing`), confidence levels, and clarification messages without inventing missing numbers
-  - Server-side security & cost controls: 5,000-character max input, per-IP rate limiting, 250 requests/day cap, and a conservative $5/day LLM spend guard
-- **Interactive Extraction Review UI:**
-  - Review extracted workloads with provenance badges (`Provided by you`, `AI inferred`, `Needs confirmation`, `Missing information`)
-  - Edit any extracted field, supply missing values, remove incorrect rows, and confirm via **Use These Workloads** to merge into the optimizer form (preserving existing manual entries) and persist to `localStorage`
-  - Graceful error handling and fallback to manual entry when Gemini is unconfigured or unavailable
-- Vitest unit and integration test suite (with mocked Gemini calls — no paid API calls during tests)
+  - Powered by `@google/genai` (`^3.9.0`) using `gemini-2.5-flash` with structured JSON schema decoding and transient retry handling
+  - Prompt-injection-resistant prompt engineering (`PROMPTS.md`), strict Zod validation, provenance tracking, and no invented `qualityRequirement` defaults
+  - Server-side security & cost controls: 5,000-character max input, per-IP rate limiting, 250 requests/day cap, and a conservative `$5/day` LLM spend guard
+- **Versioned Verified Pricing Catalog (`src/config/pricing-catalog.ts`):**
+  - Catalog version `2026-12-14.2` (last verified `2026-12-14`), USD per 1M tokens
+  - Official sources documented per model; unverified, retired, or enterprise-only models explicitly marked `unknown` or `unavailable`; self-hosted models marked `not_applicable`
+- **Deterministic Cost & Optimization Engine (`src/lib/calculator/`):**
+  - Exact `BigInt` scaled decimal arithmetic (`precision.ts`) with rounding only at display time
+  - Per-workload and portfolio monthly/annual USD baseline calculations
+  - Prompt caching savings (only where verified cached input pricing exists; never discounts output)
+  - Batch processing savings (only where verified batch rates exist; never assumes a generic 50% discount)
+  - Ordered non-double-counting combined optimization pipeline
+  - Independent alternative model comparison respecting task compatibility and quality requirements, with explicit evaluation caveats
+- Vitest unit and integration test suite
 
 ### Upcoming Work
-- **Day 3+:** Verified official provider pricing catalog, deterministic baseline cost calculator, model/caching/batching/routing optimization engine, Recharts cost visualizations, and Supabase report persistence & sharing
+- **Day 4+:** Interactive analytics dashboard (Recharts), expanded reporting UX, and Supabase report persistence & sharing
+
+---
+
+## Official Pricing Sources & Verification
+
+- **OpenAI:** `https://developers.openai.com/api/docs/pricing`
+- **Anthropic:** `https://docs.anthropic.com/en/docs/about-claude/pricing`
+- **Google Gemini:** `https://ai.google.dev/gemini-api/docs/pricing`
+- **Mistral:** `https://docs.mistral.ai/inference/pricing`
+- **DeepSeek:** `https://www.deepseek.com/en/platform/`
+- **Groq:** `https://console.groq.com/docs/models`
+- **Together AI:** `https://www.together.ai/pricing`
+
+**Last Verified Date:** `2026-12-14` (`catalogVersion: 2026-12-14.2`).
+
+---
+
+## Deterministic Calculation Formulas
+
+- `monthlyInputTokens = monthlyRequests × avgInputTokens`
+- `monthlyOutputTokens = monthlyRequests × avgOutputTokens`
+- `monthlyInputCost = (monthlyInputTokens / 1,000,000) × inputPricePer1M`
+- `monthlyOutputCost = (monthlyOutputTokens / 1,000,000) × outputPricePer1M`
+- `monthlyTotalCost = monthlyInputCost + monthlyOutputCost`
+- `annualTotalCost = monthlyTotalCost × 12`
+- **Prompt Caching (when verified):**
+  - `cachedInputTokens = monthlyInputTokens × (repeatedInputPrefixPct / 100)`
+  - `uncachedInputTokens = monthlyInputTokens - cachedInputTokens`
+  - `totalInputCost = (cachedInputTokens / 1M × cachedInputPricePer1M) + (uncachedInputTokens / 1M × inputPricePer1M)`
+- **Batch Processing (when verified):**
+  - `batchShare = batchableRequestsPct / 100` applied separately to input and output tokens at verified `batchInputPricePer1M` / `batchOutputPricePer1M`.
+- **Combined Non-Double-Counting Pipeline:**
+  1. Apply prompt caching to repeated input prefix tokens.
+  2. Apply batch pricing only to the remaining uncached input tokens and batchable output tokens.
+- **Missing / Unknown / Self-Hosted Pricing:**
+  - Never assumed to be `$0`. Displays `Pricing unavailable` (or `API Pricing N/A (Self-Hosted)`) and excludes those workloads from combined dollar sums with a partial-pricing warning.
 
 ---
 
@@ -38,10 +77,10 @@ TokenWise is a SaaS web application that helps developers, startups, and enginee
 - **Framework:** Next.js (App Router)
 - **Language:** TypeScript (strict mode)
 - **Styling & UI:** Tailwind CSS, shadcn/ui primitives, Lucide icons
-- **AI Integration:** Google Gen AI SDK (`@google/genai`), `gemini-2.5-flash`
+- **AI Integration:** Google Gen AI SDK (`@google/genai`), `gemini-2.5-flash` (extraction only; never used for pricing math)
 - **Forms & Validation:** React Hook Form, `@hookform/resolvers`, Zod
 - **Testing:** Vitest, Testing Library (`@testing-library/react`, `@testing-library/jest-dom`), jsdom
-- **Planned Integrations:** Recharts (analytics visualizations), Supabase (report storage & sharing, shared budget store)
+- **Planned Integrations:** Recharts (Day 4+ analytics), Supabase (report storage & sharing)
 
 ---
 
@@ -53,39 +92,25 @@ Create a `.env.local` file in the project root (see `.env.example`):
 # Required for Day 2 AI plain-English workload extraction (server-side only)
 GEMINI_API_KEY=your_google_gemini_api_key_here
 
-# Future backend & shared persistence integrations (optional on Day 2)
+# Future backend & shared persistence integrations
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
-
-> **Security Note:** Never prefix `GEMINI_API_KEY` with `NEXT_PUBLIC_`, never commit `.env.local`, and never expose the key to client components.
 
 ---
 
 ## Installation and Local Setup
 
-### Prerequisites
-- Node.js 20+ (tested on Node v25.2.1)
-- npm 10+
-
-### Setup Steps
-
 1. Install dependencies:
    ```bash
    npm install
    ```
-
-2. Configure environment variables for AI extraction:
-   ```bash
-   cp .env.example .env.local
-   ```
-   Add your Google AI Studio key to `GEMINI_API_KEY=` in `.env.local`. (Without `GEMINI_API_KEY`, manual workload entry still works completely, and AI extraction displays a graceful unavailable notice.)
-
+2. Configure `.env.local` with your `GEMINI_API_KEY` (optional for manual entry and cost calculations).
 3. Run the development server:
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser and scroll to **"Describe your AI workload in plain English."** to test extraction.
+   Open [http://localhost:3000](http://localhost:3000).
 
 ### Available Scripts
 

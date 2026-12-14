@@ -23,6 +23,9 @@ export const PROVIDER_VALUES = [
   "google_gemini",
   "mistral",
   "deepseek",
+  "groq",
+  "together_ai",
+  "self_hosted",
   "hosted_open_weight",
 ] as const;
 
