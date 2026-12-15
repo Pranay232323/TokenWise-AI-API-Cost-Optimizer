@@ -20,11 +20,11 @@ const STEPS = [
   },
   {
     step: "03",
-    title: "Generate Shareable Reports",
-    status: "Planned",
-    statusVariant: "secondary" as const,
+    title: "Visualize & Compare Results",
+    status: "Available Now",
+    statusVariant: "default" as const,
     description:
-      "Export transparent cost breakdowns and model migration plans with persistent report links for engineering and finance stakeholders.",
+      "Explore interactive spending distribution, input/output split, provider comparisons, and non-double-counted optimization opportunities.",
   },
 ] as const;
 

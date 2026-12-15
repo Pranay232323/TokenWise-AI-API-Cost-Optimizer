@@ -2,12 +2,12 @@
 
 ## 1. Architectural Overview
 
-TokenWise is built as a modular Next.js App Router application designed for incremental delivery across six core MVP capabilities:
+TokenWise is built as a modular Next.js App Router application designed for incremental delivery across the MVP milestones:
 
 1. Structured workload intake and persistence *(Day 1)*
 2. Plain-English AI workload extraction & review *(Day 2)*
 3. Verified model pricing catalog & deterministic cost/optimization engine *(Day 3)*
-4. Interactive cost analytics & reporting (Recharts — Day 4+)
+4. Results dashboard, spending breakdown & Recharts visualizations *(Day 4)*
 5. Report persistence and sharing (Supabase — Upcoming)
 
 ---
@@ -17,13 +17,14 @@ TokenWise is built as a modular Next.js App Router application designed for incr
 - **Next.js App Router + TypeScript:** Unified frontend UI and Node.js API routes (`POST /api/extract-workloads`).
 - **Google Gen AI SDK (`@google/genai` `^3.9.0`) + `gemini-2.5-flash`:** Used strictly for natural-language workload extraction; never used for cost calculation or model ranking.
 - **Deterministic TypeScript Cost Engine (`src/lib/calculator/`):** Pure, side-effect-free calculation layer backed by `BigInt` scaled decimal math (`10^-12` internal scale) so IEEE-754 floating-point drift and premature rounding are eliminated.
+- **Recharts (`^2.15.3`):** Responsive client-side charts driven strictly by pure transformer functions (`src/lib/dashboard/transformers.ts`) consuming `PortfolioCostSummary` from the Day 3 engine.
 - **Tailwind CSS + shadcn/ui + Lucide:** Consistent SaaS UI primitives.
 - **React Hook Form + Zod:** Shared validation contracts across forms, `localStorage`, and API responses.
 - **Vitest + Testing Library:** Automated unit and integration tests using fixed deterministic pricing fixtures.
 
 ---
 
-## 3. Current Project Structure (Day 3)
+## 3. Current Project Structure (Day 4)
 
 ```text
 src/
@@ -34,7 +35,13 @@ src/
 │   ├── layout.tsx                      # Root layout, Header & Footer
 │   └── page.tsx                        # Main Optimizer workspace page
 ├── components/
-│   ├── cost/CostAnalysisSection.tsx    # Deterministic USD cost & optimization summary UI
+│   ├── cost/CostAnalysisSection.tsx    # Delegates to ResultsDashboard (compat wrapper)
+│   ├── dashboard/
+│   │   ├── OptimizationOpportunitiesPanel.tsx  # Caching, batching, combined & alternative views
+│   │   ├── OverviewKpiCards.tsx                # Monthly/Annual KPIs + partial pricing banner
+│   │   ├── ResultsDashboard.tsx                # Dashboard orchestrator, period toggle, empty state
+│   │   ├── SpendingChartsGrid.tsx              # Recharts bar & donut charts + empty states
+│   │   └── WorkloadCostTable.tsx               # Sortable desktop table + mobile card list
 │   ├── extraction/                     # ExtractionReviewPanel & ExtractionReviewCard
 │   ├── layout/                         # Header (with mobile menu) and Footer
 │   ├── sections/                       # Hero, How It Works, PlainEnglishIntakeSection
@@ -49,6 +56,8 @@ src/
 │   ├── calculator/
 │   │   ├── cost-engine.ts              # Baseline, caching, batch, combined & alternative comparisons
 │   │   └── precision.ts                # BigInt scaled decimal arithmetic & USD formatting
+│   ├── dashboard/
+│   │   └── transformers.ts             # Pure chart, table, KPI & optimization view-model transformers
 │   ├── extraction/                     # Gemini client, prompts, service, validator
 │   ├── security/                       # Daily $5 budget guard & per-IP rate limiter
 │   ├── storage.ts                      # Validated localStorage serialization & error recovery
@@ -61,32 +70,35 @@ src/
 
 ---
 
-## 4. Pricing Catalog & Cost Engine Architecture
+## 4. Dashboard Data Flow & Transformations (Day 4)
 
-### Versioned Pricing Catalog (`src/config/pricing-catalog.ts`)
-- Each `ModelPricingRecord` captures `providerId`, `modelId`, `displayName`, `inputPricePer1M`, `outputPricePer1M`, optional `cachedInputPricePer1M`, `batchInputPricePer1M`, `batchOutputPricePer1M`, `currency` (`"USD"`), `pricingUnit` (`"per_1M_tokens"`), `effectiveDate`, `lastVerifiedDate`, `officialSourceUrl`, `availabilityStatus`, `pricingStatus` (`"verified" | "unavailable" | "unknown" | "not_applicable"`), `qualityTier`, and `supportedTaskTypes`.
-- Updating model prices requires editing only `src/config/pricing-catalog.ts` without modifying calculation logic.
+All dashboard metrics and visualizations consume the single source of truth from `calculatePortfolioCost` (`src/lib/calculator/cost-engine.ts`) via pure functions in `src/lib/dashboard/transformers.ts` — **no chart or UI component performs independent price calculations**:
 
-### Unknown / Missing / Self-Hosted Behavior
-- Deprecated, enterprise-only (`Contact Sales`), unconfirmed-tier, or unrecognized models have `null` rates and `pricingStatus` of `"unavailable"` or `"unknown"`.
-- Self-hosted deployments (`self_hosted`) have `pricingStatus: "not_applicable"` with explicit notice that GPU/infrastructure hosting costs are excluded.
-- The engine **never** substitutes `$0` for unknown pricing; such workloads are excluded from portfolio dollar sums and trigger an explicit partial-pricing warning.
-
-### Ordered Non-Double-Counting Optimization Pipeline
-1. **Baseline:** `monthlyInputTokens × inputPrice + monthlyOutputTokens × outputPrice`
-2. **Prompt Caching (Step 1):** Applies `cachedInputPricePer1M` (when verified) only to `repeatedInputPrefixPct` of input tokens; output tokens are untouched.
-3. **Batch Processing (Step 2):** Applies `batchInputPricePer1M` and `batchOutputPricePer1M` (when verified) only to `batchableRequestsPct` of the **remaining uncached input tokens** and batchable output tokens, preventing stacked double-counting on already-cached tokens.
-4. **Alternative Model Comparison (Independent):** Evaluated strictly against the baseline cost and never summed with caching/batching savings on the original model. Quality compatibility uses curated catalog tiers (`frontier`, `balanced`, `economy`) and always labels cheaper candidates as requiring prompt/benchmark evaluation.
-
-### Current Limitations
-- **Static Snapshot:** Catalog prices reflect verified published documentation as of `2026-12-14` and do not live-scrape provider pages.
-- **Tiered Context & Time-of-Day Modifiers:** For models with >200K context tiers (`gemini-2.5-pro`, `claude-sonnet-4`) or peak/off-peak windows (`deepseek-flash`, `deepseek-v4-pro`), conservative standard/peak rates are used and documented in `tieredPricingNote`.
-- **Cache Write & Storage Fees:** Prompt caching estimates model cache read savings on repeated prefixes; provider-specific cache write surcharges and hourly storage fees (e.g., Anthropic 5-min TTL writes, Gemini context storage) are noted as excluded.
-- **Currency:** USD only until a verified exchange-rate source is integrated.
+1. **Overview KPIs (`buildDashboardOverviewMetrics`):**
+   - Uses `portfolio.totalMonthlyBaselineUsd`, `portfolio.totalAnnualBaselineUsd`, `portfolio.calculatedCount`, and `unavailableCount + invalidCount`.
+   - Labels portfolio totals **(Partial Estimate)** whenever `hasPartialPricingWarning` is true and never substitutes `$0` for unpriced workloads.
+2. **Workload Table (`buildWorkloadTableRows`):**
+   - Joins `monthlyRequests` from validated inputs with each `WorkloadCostAnalysis` record.
+   - Computes share of priced spend only over priced workloads (`null` for unavailable rows).
+   - Sorts priced rows ascending/descending by `monthlyCostUsd` while keeping unpriced rows deterministically at the bottom.
+3. **Charts (`buildSpendingDistributionData`, `buildInputOutputSplitData`, `buildProviderModelComparisonData`):**
+   - **Spending by Workload:** Filters strictly to `status === "calculated"` workloads (never plots unknown-price workloads as `$0`).
+   - **Input vs. Output Split:** Reads `totalMonthlyInputUsd` and `totalMonthlyOutputUsd` from `PortfolioCostSummary` and scales cleanly by `12` using `BigInt` math when viewing Annual totals.
+   - **Provider & Model Comparison:** Aggregates only `calculated` workloads grouped by `providerId:modelId`.
+4. **Optimization Presentation (`buildOptimizationSummaries`):**
+   - Displays standalone Prompt Caching, standalone Batch Processing, ordered Combined Optimization (non-double-counted), and separate Alternative Model Comparisons with source links and evaluation caveats.
 
 ---
 
-## 5. AI Extraction & Security Architecture (Day 2)
+## 5. Pricing Catalog, Integrity & Known Limitations
+
+- **Versioned Catalog (`2026-12-14.2`):** Static verified snapshot as of `2026-12-14` (`USD` per `1M` tokens). Deprecated models (`gpt-4o`, `gpt-4o-mini`, `o3-mini`, `gemini-2.5-flash-lite`) are excluded from active model recommendations.
+- **Unknown / Unavailable / Self-Hosted:** Never assumed `$0`; displayed as `Pricing unavailable` or `API Pricing N/A (Self-Hosted)` and excluded from chart series and portfolio dollar sums.
+- **Excluded Variable Fees:** Anthropic TTL cache-write fees, Gemini hourly cache storage fees, DeepSeek off-peak UTC detection (uses conservative peak rates), and Mistral `+10%` regional US/EU surcharges are excluded and disclosed in the UI.
+- **Currency:** USD only until a verified FX feed is integrated.
+
+---
+
+## 6. AI Extraction & Security Architecture (Day 2)
 
 - `POST /api/extract-workloads` uses `gemini-2.5-flash` (`@google/genai`) with untrusted data delimiters, strict Zod validation, anti-default `qualityRequirement` guarding, per-IP rate limiting (`10/min`, `30/hr`), `5,000`-char max input, and a disk-backed `$5/day` (`250 req/day`) spend guard.
-- **Multi-Instance Note:** Local `FileBudgetStore` and `InMemoryIpRateLimiter` are single-host mechanisms intended to be swapped for Supabase/Redis in multi-instance production deployments.

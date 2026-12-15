@@ -48,3 +48,11 @@ Object.defineProperty(globalThis, "localStorage", {
 beforeEach(() => {
   memoryStorage.clear();
 });
+
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

@@ -8,11 +8,11 @@ TokenWise is a SaaS web application that helps developers, startups, and enginee
 
 ## Current Implementation Status
 
-**Current Milestone:** Day 3 — Verified Pricing Data + Deterministic Cost Engine
+**Current Milestone:** Day 4 — Results Dashboard & Visualizations
 
-### Completed (Day 1 + Day 2 + Day 3)
+### Completed (Day 1 + Day 2 + Day 3 + Day 4)
 - Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui foundation
-- Responsive SaaS layout (Header with mobile navigation, Hero, Workload Optimizer, Plain-English AI Intake & Review, Deterministic Cost Analysis, How It Works, and `/docs` Documentation page)
+- Responsive SaaS layout (Header with mobile navigation, Hero, Workload Optimizer, Plain-English AI Intake & Review, Results Dashboard & Visualizations, How It Works, and `/docs` Documentation page)
 - Centralized provider/model catalog supporting OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, Groq, Together AI, Self-Hosted (infra excluded), and legacy generic open-weight entries
 - Multi-row interactive workload input form with React Hook Form + Zod validation + hydration-safe `localStorage` persistence
 - **Server-side Gemini AI Extraction (`POST /api/extract-workloads`):**
@@ -29,10 +29,15 @@ TokenWise is a SaaS web application that helps developers, startups, and enginee
   - Batch processing savings (only where verified batch rates exist; never assumes a generic 50% discount)
   - Ordered non-double-counting combined optimization pipeline
   - Independent alternative model comparison respecting task compatibility and quality requirements, with explicit evaluation caveats
+- **Results Dashboard & Visualizations (`src/components/dashboard/`, `src/lib/dashboard/transformers.ts`):**
+  - Overview KPI cards with explicit **Partial Estimate** labeling when unpriced workloads exist
+  - Sortable responsive workload breakdown table (desktop table + mobile card list) with pricing statuses and top-spend indicator
+  - Recharts visualizations: Spending Distribution by Workload (`BarChart`), Input vs. Output Cost Breakdown (`PieChart`), and Provider & Model Spending Comparison (`BarChart`)
+  - Monthly / Annual view toggle, **Edit Workloads** navigation, and dedicated Optimization Opportunities panel separating standalone opportunities, combined non-double-counted savings, and separate model-replacement comparisons
 - Vitest unit and integration test suite
 
 ### Upcoming Work
-- **Day 4+:** Interactive analytics dashboard (Recharts), expanded reporting UX, and Supabase report persistence & sharing
+- **Day 5+:** Report export and Supabase-backed report persistence & shareable links
 
 ---
 

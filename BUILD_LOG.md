@@ -20,3 +20,10 @@
 **Learned:** [Actual learning]
 **Stuck on:** [Actual blockers]
 **Tomorrow:** Interactive analytics dashboard, cost visualizations, and report export.
+
+## Day 4 — 2026-12-15
+**Hours worked:** [Actual hours]
+**Shipped today:** [Actual completed work]
+**Learned:** [Actual learning]
+**Stuck on:** [Actual blockers]
+**Tomorrow:** Report export, persistence, and shareable report links (Supabase).

@@ -84,7 +84,9 @@ describe("CostAnalysisSection UI", () => {
     expect(screen.getAllByText(/\$50\.00/).length).toBeGreaterThanOrEqual(1);
 
     // Self-hosted & Unknown pricing badges (including Groq GPT-OSS)
-    expect(screen.getByText(/api pricing n\/a \(self-hosted\)/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/api pricing n\/a \(self-hosted\)/i).length
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/pricing unavailable/i).length).toBeGreaterThanOrEqual(2);
     expect(
       screen.getByText(/3 workloads have unavailable, unknown, or self-hosted pricing/i)

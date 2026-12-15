@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 const NAV_LINKS = [
   { href: "/#overview", label: "Overview" },
   { href: "/#optimizer", label: "Optimizer" },
+  { href: "/#results-dashboard", label: "Dashboard" },
   { href: "/docs", label: "Documentation" },
 ] as const;
 
