@@ -2,10 +2,14 @@
 
 import {
   ArrowDownRight,
+  Bell,
   Clock,
   Database,
   ExternalLink,
+  GitBranch,
   Info,
+  Percent,
+  PhoneCall,
   Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -28,12 +32,14 @@ interface OptimizationOpportunitiesPanelProps {
   metrics: DashboardOverviewMetrics;
   summaries: WorkloadOptimizationSummary[];
   billingPeriod: BillingPeriod;
+  readOnly?: boolean;
 }
 
 export function OptimizationOpportunitiesPanel({
   metrics,
   summaries,
   billingPeriod,
+  readOnly = false,
 }: OptimizationOpportunitiesPanelProps) {
   const periodLabel = billingPeriod === "monthly" ? "mo" : "yr";
 
@@ -83,6 +89,70 @@ export function OptimizationOpportunitiesPanel({
       </CardHeader>
 
       <CardContent className="space-y-5 pt-5">
+        {metrics.hasAnyPricedWorkloads &&
+          metrics.totalBestOpportunityMonthlySavingsUsd !== null &&
+          metrics.totalBestOpportunityMonthlySavingsUsd >= 1000 && (
+            <div className="flex flex-col gap-3 rounded-xl border border-teal-300 bg-gradient-to-r from-teal-50 via-emerald-50/70 to-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-800">
+                  <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>High-Savings Opportunity (Over $1,000/month)</span>
+                </div>
+                <p className="text-sm font-semibold text-slate-900">
+                  Up to{" "}
+                  <span className="font-mono text-teal-800">
+                    {formatUsd(metrics.totalBestOpportunityMonthlySavingsUsd)}/mo
+                  </span>{" "}
+                  (
+                  {formatUsd(
+                    metrics.totalBestOpportunityAnnualSavingsUsd ?? 0
+                  )}
+                  /yr) in combined + Meterline savings detected.
+                </p>
+                <p className="text-xs text-slate-600">
+                  Capture committed-use pricing (-20% off list) and automated
+                  small-model routing with Meterline.
+                </p>
+              </div>
+              {!readOnly && (
+                <a
+                  href="#lead-capture-card"
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-teal-800"
+                >
+                  Save Report &amp; Request Meterline Call
+                </a>
+              )}
+            </div>
+          )}
+
+        {metrics.hasAnyPricedWorkloads &&
+          metrics.totalBestOpportunityMonthlySavingsUsd !== null &&
+          metrics.totalBestOpportunityMonthlySavingsUsd < 50 && (
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  <Bell className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                  <span>Already Well Optimized (Under $50/month)</span>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-700">
+                  Your current model choices and volume leave less than $50/month
+                  in realistic optimization headroom (
+                  {formatUsd(metrics.totalBestOpportunityMonthlySavingsUsd)}/mo
+                  estimated). We won&apos;t invent artificial savings — sign up
+                  below to get notified if providers cut prices for your stack.
+                </p>
+              </div>
+              {!readOnly && (
+                <a
+                  href="#lead-capture-card"
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+                >
+                  Notify Me When Prices Drop
+                </a>
+              )}
+            </div>
+          )}
+
         {summaries.map((item) => {
           if (item.status !== "calculated" || item.baselineMonthlyCostUsd === null) {
             return (
@@ -325,13 +395,134 @@ export function OptimizationOpportunitiesPanel({
                 </div>
               </div>
 
+              {/* 4. Routing + 5. Committed Capacity (Meterline 20%) */}
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      <GitBranch
+                        className="h-3.5 w-3.5 text-teal-700"
+                        aria-hidden="true"
+                      />
+                      Smart Model Routing (Standalone)
+                    </span>
+                    <Badge
+                      variant={item.routing?.available ? "default" : "secondary"}
+                      className="text-[10px]"
+                    >
+                      {item.routing?.available
+                        ? `${item.routing.routedSharePct}/${item.routing.retainedSharePct} Split`
+                        : "Not Applied"}
+                    </Badge>
+                  </div>
+
+                  {item.routing?.available &&
+                  item.routing.monthlyTotalCostUsd !== null &&
+                  item.routing.monthlySavingsUsd !== null ? (
+                    <div className="mt-2.5 space-y-1 font-mono text-[11px]">
+                      <p className="text-slate-600">
+                        Target: {item.routing.targetProviderLabel} ·{" "}
+                        {item.routing.targetModelLabel}
+                      </p>
+                      <p className="font-semibold text-slate-900">
+                        With Routing:{" "}
+                        {formatUsd(
+                          scaleCostForPeriod(
+                            item.routing.monthlyTotalCostUsd,
+                            billingPeriod
+                          )
+                        )}
+                        /{periodLabel}
+                      </p>
+                      <p className="font-semibold text-teal-700">
+                        Routing Savings:{" "}
+                        {formatUsd(
+                          scaleCostForPeriod(
+                            item.routing.monthlySavingsUsd,
+                            billingPeriod
+                          )
+                        )}{" "}
+                        ({formatPercent(item.routing.savingsPercentage ?? 0)})
+                      </p>
+                    </div>
+                  ) : null}
+                  {item.routing?.rationale && (
+                    <p className="mt-2 text-[11px] leading-snug text-slate-500">
+                      {item.routing.rationale}
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      <Percent
+                        className="h-3.5 w-3.5 text-teal-700"
+                        aria-hidden="true"
+                      />
+                      Meterline Committed Capacity (-20%)
+                    </span>
+                    <Badge variant="outline" className="text-[10px]">
+                      20% Off List
+                    </Badge>
+                  </div>
+
+                  {item.committedCapacity?.available ? (
+                    <div className="mt-2.5 space-y-1 font-mono text-[11px]">
+                      <p className="text-slate-600">
+                        Standalone vs. list:{" "}
+                        {formatUsd(
+                          scaleCostForPeriod(
+                            item.committedCapacity.listBaselineAfterDiscountUsd,
+                            billingPeriod
+                          )
+                        )}
+                        /{periodLabel} (saves{" "}
+                        {formatUsd(
+                          scaleCostForPeriod(
+                            item.committedCapacity.standaloneMonthlySavingsUsd,
+                            billingPeriod
+                          )
+                        )}
+                        )
+                      </p>
+                      <p className="font-semibold text-slate-900">
+                        After Caching + Batching + Meterline:{" "}
+                        {formatUsd(
+                          scaleCostForPeriod(
+                            item.committedCapacity
+                              .finalMonthlyWithCombinedAndMeterlineUsd,
+                            billingPeriod
+                          )
+                        )}
+                        /{periodLabel}
+                      </p>
+                      <p className="font-semibold text-teal-700">
+                        Adds on top: +
+                        {formatUsd(
+                          scaleCostForPeriod(
+                            item.committedCapacity
+                              .incrementalOnCombinedSavingsUsd,
+                            billingPeriod
+                          )
+                        )}
+                        /{periodLabel}
+                      </p>
+                      <p className="pt-1 font-sans text-[11px] leading-snug text-slate-500">
+                        {item.committedCapacity.assumption}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
               {/* Alternative Model Comparisons (Separate Scenario) */}
               {item.alternatives.length > 0 ? (
                 <div className="space-y-2 border-t border-slate-200/80 pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-slate-900">
-                      Alternative Model Comparisons (Separate Scenario vs.
-                      Baseline)
+                      Alternative Model Comparisons (Top {item.alternatives.length}{" "}
+                      Compatible Options — Separate Scenario vs. Baseline)
                     </p>
                     <span className="text-[11px] text-slate-500">
                       Not added to caching/batching savings above

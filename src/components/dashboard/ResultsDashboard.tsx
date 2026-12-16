@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { LeadCaptureCard } from "@/components/dashboard/LeadCaptureCard";
 import { OptimizationOpportunitiesPanel } from "@/components/dashboard/OptimizationOpportunitiesPanel";
 import { OverviewKpiCards } from "@/components/dashboard/OverviewKpiCards";
 import { SpendingChartsGrid } from "@/components/dashboard/SpendingChartsGrid";
@@ -222,7 +223,16 @@ export function ResultsDashboard({
         metrics={metrics}
         summaries={optimizationSummaries}
         billingPeriod={billingPeriod}
+        readOnly={readOnly}
       />
+
+      {/* G. Zero-Login Lead Capture & Public Report Emailing */}
+      {!readOnly && (
+        <LeadCaptureCard
+          workloads={validInputs}
+          monthlySavingsUsd={metrics.totalBestOpportunityMonthlySavingsUsd}
+        />
+      )}
     </section>
   );
 }

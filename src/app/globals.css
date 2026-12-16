@@ -35,6 +35,6 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased selection:bg-teal-100 selection:text-teal-900;
+    @apply overflow-x-hidden bg-background text-foreground antialiased selection:bg-teal-100 selection:text-teal-900;
   }
 }

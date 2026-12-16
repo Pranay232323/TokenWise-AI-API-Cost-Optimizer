@@ -21,15 +21,27 @@ export function isSupabaseConfigured(): boolean {
 }
 
 export function getSafeSiteOrigin(fallbackOrigin?: string): string {
+  if (fallbackOrigin) {
+    return fallbackOrigin.replace(/\/+$/, "");
+  }
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (configured) {
     return configured.replace(/\/+$/, "");
-  }
-  if (fallbackOrigin) {
-    return fallbackOrigin.replace(/\/+$/, "");
   }
   if (typeof window !== "undefined") {
     return window.location.origin;
   }
   return "http://localhost:3000";
+}
+
+export function sanitizeRedirectPath(rawNext: string | null): string {
+  if (!rawNext) return "/workspaces";
+  if (
+    !rawNext.startsWith("/") ||
+    rawNext.startsWith("//") ||
+    rawNext.startsWith("/\\")
+  ) {
+    return "/workspaces";
+  }
+  return rawNext;
 }

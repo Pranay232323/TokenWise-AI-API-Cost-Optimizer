@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { ExtractionBudgetStatus } from "@/types/extraction";
 
@@ -54,12 +55,19 @@ export interface BudgetStore {
  * Production multi-instance deployment should swap in a Supabase-backed
  * atomic RPC store implementing the same BudgetStore interface.
  */
+function getDefaultBudgetFilePath(): string {
+  const isServerless = Boolean(
+    process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+  );
+  const baseDir = isServerless ? os.tmpdir() : process.cwd();
+  return path.join(baseDir, ".tokenwise-state", "daily-budget.json");
+}
+
 export class FileBudgetStore implements BudgetStore {
   private readonly filePath: string;
+  private memoryFallback: DailyBudgetRecord | null = null;
 
-  constructor(
-    filePath = path.join(process.cwd(), ".tokenwise-state", "daily-budget.json")
-  ) {
+  constructor(filePath = getDefaultBudgetFilePath()) {
     this.filePath = filePath;
   }
 
@@ -74,23 +82,35 @@ export class FileBudgetStore implements BudgetStore {
         Number.isFinite(parsed.requestCount) &&
         Number.isFinite(parsed.spentUsd)
       ) {
-        return {
+        const record = {
           dateUtc,
           requestCount: Math.max(0, parsed.requestCount),
           spentUsd: Math.max(0, parsed.spentUsd),
         };
+        this.memoryFallback = record;
+        return record;
       }
     } catch {
-      // Missing or malformed file initializes a fresh record for today's UTC date.
+      if (this.memoryFallback?.dateUtc === dateUtc) {
+        return { ...this.memoryFallback };
+      }
     }
 
     return { dateUtc, requestCount: 0, spentUsd: 0 };
   }
 
   async writeDay(record: DailyBudgetRecord): Promise<void> {
-    const dir = path.dirname(this.filePath);
-    await mkdir(dir, { recursive: true });
-    await writeFile(this.filePath, JSON.stringify(record, null, 2), "utf-8");
+    this.memoryFallback = { ...record };
+    try {
+      const dir = path.dirname(this.filePath);
+      await mkdir(dir, { recursive: true });
+      await writeFile(this.filePath, JSON.stringify(record, null, 2), "utf-8");
+    } catch (error) {
+      console.warn(
+        "[TokenWise] Unable to persist budget state to disk; retaining in-memory instance record.",
+        error instanceof Error ? error.message : String(error)
+      );
+    }
   }
 }
 

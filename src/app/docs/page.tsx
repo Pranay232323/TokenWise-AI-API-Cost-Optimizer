@@ -37,8 +37,8 @@ export default function DocumentationPage() {
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
             Technical reference for TokenWise&apos;s workload schema, Gemini AI
-            extraction pipeline, centralized provider catalog, and browser
-            persistence model.
+            extraction pipeline, verified pricing engine, cloud persistence, and
+            read-only report sharing.
           </p>
         </div>
 
@@ -49,9 +49,9 @@ export default function DocumentationPage() {
               <CardTitle>Supported Providers &amp; Model Catalog</CardTitle>
             </div>
             <CardDescription>
-              Model selection is driven by a centralized configuration file so
-              verified provider pricing can be integrated in upcoming milestones
-              without rewriting UI forms.
+              Model selection is driven by a centralized provider catalog and
+              paired with a versioned pricing snapshot (v2026-12-14.2) for
+              deterministic USD cost analysis.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -124,10 +124,11 @@ export default function DocumentationPage() {
             <CardHeader>
               <div className="flex items-center gap-2 text-teal-700">
                 <Database className="h-4 w-4" aria-hidden="true" />
-                <CardTitle>Validation &amp; Local Persistence</CardTitle>
+                <CardTitle>Validation, Persistence &amp; Sharing</CardTitle>
               </div>
               <CardDescription>
-                How Day 1 preserves your drafts safely in the browser.
+                How TokenWise validates workloads, computes costs, and syncs
+                across browser and Supabase cloud storage.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs leading-relaxed text-slate-600">
@@ -162,10 +163,17 @@ export default function DocumentationPage() {
                 confirmation before entering the form.
               </p>
               <p>
-                <strong className="text-slate-900">Roadmap Scope:</strong>{" "}
-                Verified pricing calculations, optimization modeling, Recharts
-                visualizations, and Supabase report sharing will layer onto
-                these validated schemas.
+                <strong className="text-slate-900">Deterministic Cost Engine:</strong>{" "}
+                Uses BigInt scaled decimal arithmetic (`10^-12` scale) over
+                verified per-million token rates to compute baseline, caching,
+                batching, and alternative model comparisons without LLM price
+                guessing or double-counted savings.
+              </p>
+              <p>
+                <strong className="text-slate-900">Cloud Workspaces &amp; Share Links:</strong>{" "}
+                Authenticated users can import browser drafts into Supabase
+                PostgreSQL (with Row Level Security) and generate cryptographic
+                read-only share URLs backed by SHA-256 token hashes.
               </p>
             </CardContent>
           </Card>

@@ -37,8 +37,19 @@ export interface AuthSessionContext {
 export type AuthContextResolver = () => Promise<AuthSessionContext>;
 export type PublicSupabaseResolver = () => Promise<SupabaseClient | null>;
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store",
+} as const;
+
+function jsonOk(data: unknown, status = 200): NextResponse {
+  return NextResponse.json(data, { status, headers: NO_STORE_HEADERS });
+}
+
 function jsonError(code: string, message: string, status: number): NextResponse {
-  return NextResponse.json({ error: { code, message } }, { status });
+  return NextResponse.json(
+    { error: { code, message } },
+    { status, headers: NO_STORE_HEADERS }
+  );
 }
 
 function handleServiceError(error: unknown): NextResponse {
@@ -117,7 +128,7 @@ export async function handleListWorkspaces(
 
   try {
     const workspaces = await listUserWorkspaces(auth.supabase, auth.user.id);
-    return NextResponse.json({ workspaces }, { status: 200 });
+    return jsonOk({ workspaces }, 200);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -139,7 +150,7 @@ export async function handleCreateWorkspace(
       auth.user.id,
       parsed.body
     );
-    return NextResponse.json({ workspace }, { status: 201 });
+    return jsonOk({ workspace }, 201);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -161,9 +172,7 @@ export async function handleImportWorkspaces(
       auth.user.id,
       parsed.body
     );
-    return NextResponse.json(result, {
-      status: result.duplicatePrevented ? 200 : 201,
-    });
+    return jsonOk(result, result.duplicatePrevented ? 200 : 201);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -185,7 +194,7 @@ export async function handleGetWorkspace(
     if (!workspace) {
       return jsonError("WORKSPACE_NOT_FOUND", "Workspace not found.", 404);
     }
-    return NextResponse.json({ workspace }, { status: 200 });
+    return jsonOk({ workspace }, 200);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -209,7 +218,7 @@ export async function handleUpdateWorkspace(
       workspaceId,
       parsed.body
     );
-    return NextResponse.json({ workspace }, { status: 200 });
+    return jsonOk({ workspace }, 200);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -231,7 +240,7 @@ export async function handleDeleteWorkspace(
     if (!deleted) {
       return jsonError("WORKSPACE_NOT_FOUND", "Workspace not found.", 404);
     }
-    return NextResponse.json({ deleted: true, id: workspaceId }, { status: 200 });
+    return jsonOk({ deleted: true, id: workspaceId }, 200);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -258,7 +267,7 @@ export async function handleListWorkspaceShares(
       auth.user.id,
       workspaceId
     );
-    return NextResponse.json({ shares }, { status: 200 });
+    return jsonOk({ shares }, 200);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -289,12 +298,12 @@ export async function handleCreateWorkspaceShare(
       workspaceId,
       body
     );
-    return NextResponse.json(
+    return jsonOk(
       {
         shareReport: result.shareReport,
         sharePath: `/reports/${result.rawToken}`,
       },
-      { status: 201 }
+      201
     );
   } catch (error) {
     return handleServiceError(error);
@@ -350,7 +359,7 @@ export async function handleRevokeWorkspaceShare(
       return jsonError("SHARE_NOT_FOUND", "Share link not found.", 404);
     }
 
-    return NextResponse.json({ shareReport: revoked }, { status: 200 });
+    return jsonOk({ shareReport: revoked }, 200);
   } catch (error) {
     return handleServiceError(error);
   }
@@ -421,7 +430,7 @@ export async function handleGetPublicReport(
       );
     }
 
-    return NextResponse.json({ report: result }, { status: 200 });
+    return jsonOk({ report: result }, 200);
   } catch (error) {
     return handleServiceError(error);
   }

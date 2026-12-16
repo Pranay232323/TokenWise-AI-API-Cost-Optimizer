@@ -80,6 +80,30 @@ export interface CombinedOptimizationResult {
   explanation: string;
 }
 
+export interface RoutingScenarioResult {
+  available: boolean;
+  routedSharePct: number;
+  retainedSharePct: number;
+  targetProviderLabel: string | null;
+  targetModelId: string | null;
+  targetModelLabel: string | null;
+  monthlyTotalCostUsd: number | null;
+  monthlySavingsUsd: number | null;
+  savingsPercentage: number | null;
+  rationale: string;
+}
+
+export interface CommittedCapacityScenarioResult {
+  available: boolean;
+  discountPercentage: number;
+  listBaselineAfterDiscountUsd: number;
+  standaloneMonthlySavingsUsd: number;
+  incrementalOnCombinedSavingsUsd: number;
+  finalMonthlyWithCombinedAndMeterlineUsd: number;
+  finalAnnualWithCombinedAndMeterlineUsd: number;
+  assumption: string;
+}
+
 export interface AlternativeModelComparison {
   providerId: ProviderId;
   providerLabel: string;
@@ -111,6 +135,8 @@ export interface WorkloadCostAnalysis {
   baseline: BaselineCostResult | null;
   caching: CachingScenarioResult | null;
   batch: BatchScenarioResult | null;
+  routing: RoutingScenarioResult | null;
+  committedCapacity: CommittedCapacityScenarioResult | null;
   combinedOptimization: CombinedOptimizationResult | null;
   alternatives: AlternativeModelComparison[];
 }
@@ -129,6 +155,9 @@ export interface PortfolioCostSummary {
   totalMonthlyOptimizedUsd: number | null;
   totalAnnualOptimizedUsd: number | null;
   totalCombinedMonthlySavingsUsd: number | null;
+  totalRoutingMonthlySavingsUsd: number | null;
+  totalMeterlineExtraMonthlySavingsUsd: number | null;
+  totalBestOpportunityMonthlySavingsUsd: number | null;
 }
 
 const ZERO = BigInt(0);
@@ -274,6 +303,8 @@ export function calculateWorkloadCost(
       baseline: null,
       caching: null,
       batch: null,
+      routing: null,
+      committedCapacity: null,
       combinedOptimization: null,
       alternatives: [],
     };
@@ -301,6 +332,8 @@ export function calculateWorkloadCost(
       baseline: null,
       caching: null,
       batch: null,
+      routing: null,
+      committedCapacity: null,
       combinedOptimization: null,
       alternatives: [],
     };
@@ -323,6 +356,8 @@ export function calculateWorkloadCost(
       baseline: null,
       caching: null,
       batch: null,
+      routing: null,
+      committedCapacity: null,
       combinedOptimization: null,
       alternatives: [],
     };
@@ -349,6 +384,8 @@ export function calculateWorkloadCost(
       baseline: null,
       caching: null,
       batch: null,
+      routing: null,
+      committedCapacity: null,
       combinedOptimization: null,
       alternatives: [],
     };
@@ -620,6 +657,129 @@ export function calculateWorkloadCost(
     .sort((a, b) => b.monthlySavingsUsd - a.monthlySavingsUsd)
     .slice(0, 3);
 
+  // Phase 8: Routing Lever (standalone vs baseline; states assumed split & rationale)
+  let routing: RoutingScenarioResult;
+  const routedSharePct =
+    workload.qualityRequirement === "must_stay_frontier"
+      ? 0
+      : workload.qualityRequirement === "good_enough"
+        ? 40
+        : 60;
+  const retainedSharePct = 100 - routedSharePct;
+
+  if (routedSharePct === 0) {
+    routing = {
+      available: false,
+      routedSharePct: 0,
+      retainedSharePct: 100,
+      targetProviderLabel: null,
+      targetModelId: null,
+      targetModelLabel: null,
+      monthlyTotalCostUsd: null,
+      monthlySavingsUsd: null,
+      savingsPercentage: null,
+      rationale:
+        "Routing disabled because 'Must stay frontier' requires frontier fidelity on 100% of requests.",
+    };
+  } else {
+    const routingCandidates = catalog
+      .filter(
+        (candidate) =>
+          (candidate.providerId !== pricing.providerId ||
+            candidate.modelId !== pricing.modelId) &&
+          candidate.availabilityStatus === "active" &&
+          candidate.pricingStatus === "verified" &&
+          candidate.inputPricePer1M !== null &&
+          candidate.outputPricePer1M !== null &&
+          candidate.supportedTaskTypes.includes(workload.taskType) &&
+          (candidate.qualityTier === "economy" ||
+            candidate.qualityTier === "balanced")
+      )
+      .map((candidate) => ({
+        candidate,
+        fullCostScaled:
+          computeTokenCostScaled(
+            monthlyInputTokensScaled,
+            candidate.inputPricePer1M!
+          ) +
+          computeTokenCostScaled(
+            monthlyOutputTokensScaled,
+            candidate.outputPricePer1M!
+          ),
+      }))
+      .filter((entry) => entry.fullCostScaled < baselineMonthlyCostScaled)
+      .sort((a, b) => (a.fullCostScaled < b.fullCostScaled ? -1 : 1));
+
+    const bestTarget = routingCandidates[0];
+    if (!bestTarget) {
+      routing = {
+        available: false,
+        routedSharePct: 0,
+        retainedSharePct: 100,
+        targetProviderLabel: null,
+        targetModelId: null,
+        targetModelLabel: null,
+        monthlyTotalCostUsd: null,
+        monthlySavingsUsd: null,
+        savingsPercentage: null,
+        rationale:
+          "No cheaper active small/balanced model is verified for this task type.",
+      };
+    } else {
+      const [routedShareCostScaled] = splitByPercentageScaled(
+        bestTarget.fullCostScaled,
+        routedSharePct
+      );
+      const [, retainedShareCostScaled] = splitByPercentageScaled(
+        baselineMonthlyCostScaled,
+        routedSharePct
+      );
+      const totalRoutedMonthlyScaled =
+        routedShareCostScaled + retainedShareCostScaled;
+      const routingSavingsScaled =
+        baselineMonthlyCostScaled - totalRoutedMonthlyScaled;
+
+      routing = {
+        available: routingSavingsScaled > ZERO,
+        routedSharePct,
+        retainedSharePct,
+        targetProviderLabel: getProviderLabel(bestTarget.candidate.providerId),
+        targetModelId: bestTarget.candidate.modelId,
+        targetModelLabel: bestTarget.candidate.displayName,
+        monthlyTotalCostUsd: fromScaled(totalRoutedMonthlyScaled),
+        monthlySavingsUsd: fromScaled(routingSavingsScaled),
+        savingsPercentage: computeSavingsPctScaled(
+          baselineMonthlyCostScaled,
+          routingSavingsScaled
+        ),
+        rationale:
+          workload.qualityRequirement === "good_enough"
+            ? `Assumes 40% routine queries route to ${bestTarget.candidate.displayName} while 60% remain on ${pricing.displayName} for complex edge cases.`
+            : `Assumes 60% routine queries route to ${bestTarget.candidate.displayName} while 40% remain on ${pricing.displayName} for edge cases.`,
+      };
+    }
+  }
+
+  // Phase 9: Committed Capacity (Meterline flat 20% off remaining spend)
+  const [listDiscountSavingsScaled, listAfterDiscountScaled] =
+    splitByPercentageScaled(baselineMonthlyCostScaled, 20);
+  const [extraOnCombinedSavingsScaled, finalWithMeterlineScaled] =
+    splitByPercentageScaled(combinedFinalMonthlyScaled, 20);
+
+  const committedCapacity: CommittedCapacityScenarioResult = {
+    available: baselineMonthlyCostScaled > ZERO,
+    discountPercentage: 20,
+    listBaselineAfterDiscountUsd: fromScaled(listAfterDiscountScaled),
+    standaloneMonthlySavingsUsd: fromScaled(listDiscountSavingsScaled),
+    incrementalOnCombinedSavingsUsd: fromScaled(extraOnCombinedSavingsScaled),
+    finalMonthlyWithCombinedAndMeterlineUsd: fromScaled(finalWithMeterlineScaled),
+    finalAnnualWithCombinedAndMeterlineUsd: fromScaled(
+      finalWithMeterlineScaled * TWELVE
+    ),
+    assumption:
+      "Assumes a flat 20% Meterline committed-capacity discount off list rates, layered strictly on remaining spend after caching/batching to prevent double-counting.",
+  };
+
   return {
     workloadId: workload.id,
     workloadName: workload.name || "Untitled Workload",
@@ -634,6 +794,8 @@ export function calculateWorkloadCost(
     baseline,
     caching,
     batch,
+    routing,
+    committedCapacity,
     combinedOptimization,
     alternatives,
   };
@@ -669,6 +831,9 @@ export function calculatePortfolioCost(
       totalMonthlyOptimizedUsd: null,
       totalAnnualOptimizedUsd: null,
       totalCombinedMonthlySavingsUsd: null,
+      totalRoutingMonthlySavingsUsd: null,
+      totalMeterlineExtraMonthlySavingsUsd: null,
+      totalBestOpportunityMonthlySavingsUsd: null,
     };
   }
 
@@ -676,6 +841,9 @@ export function calculatePortfolioCost(
   let monthlyInputScaled = ZERO;
   let monthlyOutputScaled = ZERO;
   let monthlyOptimizedScaled = ZERO;
+  let routingSavingsTotalScaled = ZERO;
+  let meterlineExtraTotalScaled = ZERO;
+  let bestOpportunitySavingsScaled = ZERO;
 
   for (const item of calculated) {
     if (!item.baseline || !item.combinedOptimization) continue;
@@ -685,6 +853,27 @@ export function calculatePortfolioCost(
     monthlyOptimizedScaled += toScaled(
       item.combinedOptimization.finalMonthlyCostUsd
     );
+
+    if (item.routing?.available && item.routing.monthlySavingsUsd !== null) {
+      routingSavingsTotalScaled += toScaled(item.routing.monthlySavingsUsd);
+    }
+    if (item.committedCapacity?.available) {
+      meterlineExtraTotalScaled += toScaled(
+        item.committedCapacity.incrementalOnCombinedSavingsUsd
+      );
+    }
+
+    // Best non-double-counted realistic opportunity per workload:
+    // max(caching+batch+Meterline, top compatible model swap, routing)
+    const combinedPlusMeterline =
+      toScaled(item.combinedOptimization.totalMonthlySavingsUsd) +
+      toScaled(item.committedCapacity?.incrementalOnCombinedSavingsUsd ?? 0);
+    const routingSave = toScaled(item.routing?.monthlySavingsUsd ?? 0);
+    const topAltSave = toScaled(item.alternatives[0]?.monthlySavingsUsd ?? 0);
+    let bestLine = combinedPlusMeterline;
+    if (routingSave > bestLine) bestLine = routingSave;
+    if (topAltSave > bestLine) bestLine = topAltSave;
+    bestOpportunitySavingsScaled += bestLine;
   }
 
   const combinedSavingsScaled = monthlyBaselineScaled - monthlyOptimizedScaled;
@@ -703,5 +892,8 @@ export function calculatePortfolioCost(
     totalMonthlyOptimizedUsd: fromScaled(monthlyOptimizedScaled),
     totalAnnualOptimizedUsd: fromScaled(monthlyOptimizedScaled * TWELVE),
     totalCombinedMonthlySavingsUsd: fromScaled(combinedSavingsScaled),
+    totalRoutingMonthlySavingsUsd: fromScaled(routingSavingsTotalScaled),
+    totalMeterlineExtraMonthlySavingsUsd: fromScaled(meterlineExtraTotalScaled),
+    totalBestOpportunityMonthlySavingsUsd: fromScaled(bestOpportunitySavingsScaled),
   };
 }

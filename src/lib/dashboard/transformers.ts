@@ -3,8 +3,10 @@ import type {
   BatchScenarioResult,
   CachingScenarioResult,
   CombinedOptimizationResult,
+  CommittedCapacityScenarioResult,
   CostEngineWorkloadInput,
   PortfolioCostSummary,
+  RoutingScenarioResult,
   WorkloadCostAnalysis,
 } from "@/lib/calculator/cost-engine";
 import { divRoundHalfUp, fromScaled, toScaled } from "@/lib/calculator/precision";
@@ -25,6 +27,10 @@ export interface DashboardOverviewMetrics {
   totalAnnualOptimizedUsd: number | null;
   totalMonthlyCombinedSavingsUsd: number | null;
   totalAnnualCombinedSavingsUsd: number | null;
+  totalRoutingMonthlySavingsUsd: number | null;
+  totalMeterlineExtraMonthlySavingsUsd: number | null;
+  totalBestOpportunityMonthlySavingsUsd: number | null;
+  totalBestOpportunityAnnualSavingsUsd: number | null;
 }
 
 export interface DashboardWorkloadRow {
@@ -82,6 +88,8 @@ export interface WorkloadOptimizationSummary {
   baselineAnnualCostUsd: number | null;
   caching: CachingScenarioResult | null;
   batch: BatchScenarioResult | null;
+  routing: RoutingScenarioResult | null;
+  committedCapacity: CommittedCapacityScenarioResult | null;
   combinedOptimization: CombinedOptimizationResult | null;
   alternatives: AlternativeModelComparison[];
 }
@@ -118,6 +126,13 @@ export function buildDashboardOverviewMetrics(
       ? fromScaled(toScaled(portfolio.totalCombinedMonthlySavingsUsd) * TWELVE)
       : null;
 
+  const totalBestOpportunityAnnualSavingsUsd =
+    portfolio.totalBestOpportunityMonthlySavingsUsd !== null
+      ? fromScaled(
+          toScaled(portfolio.totalBestOpportunityMonthlySavingsUsd) * TWELVE
+        )
+      : null;
+
   return {
     totalWorkloadsCount: portfolio.workloads.length,
     pricedWorkloadsCount: portfolio.calculatedCount,
@@ -130,6 +145,12 @@ export function buildDashboardOverviewMetrics(
     totalAnnualOptimizedUsd: portfolio.totalAnnualOptimizedUsd,
     totalMonthlyCombinedSavingsUsd: portfolio.totalCombinedMonthlySavingsUsd,
     totalAnnualCombinedSavingsUsd,
+    totalRoutingMonthlySavingsUsd: portfolio.totalRoutingMonthlySavingsUsd,
+    totalMeterlineExtraMonthlySavingsUsd:
+      portfolio.totalMeterlineExtraMonthlySavingsUsd,
+    totalBestOpportunityMonthlySavingsUsd:
+      portfolio.totalBestOpportunityMonthlySavingsUsd,
+    totalBestOpportunityAnnualSavingsUsd,
   };
 }
 
@@ -335,6 +356,8 @@ export function buildOptimizationSummaries(
     baselineAnnualCostUsd: w.baseline?.annualTotalCostUsd ?? null,
     caching: w.caching,
     batch: w.batch,
+    routing: w.routing,
+    committedCapacity: w.committedCapacity,
     combinedOptimization: w.combinedOptimization,
     alternatives: w.alternatives,
   }));
