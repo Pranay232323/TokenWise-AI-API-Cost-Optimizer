@@ -1,16 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 
-/**
- * Placeholder Supabase client factory for future report persistence & sharing.
- * Not invoked during Day 1 (client-side localStorage persistence only).
- */
+export { getSupabaseConfig, isSupabaseConfigured } from "@/lib/supabase/config";
+
 export function getSupabaseClient(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !anonKey) {
+  const config = getSupabaseConfig();
+  if (!config) {
     return null;
   }
 
-  return createClient(url, anonKey);
+  return createClient(config.url, config.anonKey);
 }

@@ -35,6 +35,9 @@ import type { WorkloadInput } from "@/types/workload";
 
 interface ResultsDashboardProps {
   workloads: WorkloadInput[];
+  readOnly?: boolean;
+  savedCatalogVersion?: string;
+  savedCatalogVerifiedDate?: string;
 }
 
 function toValidCostInput(
@@ -45,7 +48,12 @@ function toValidCostInput(
   return parsed.data;
 }
 
-export function ResultsDashboard({ workloads }: ResultsDashboardProps) {
+export function ResultsDashboard({
+  workloads,
+  readOnly = false,
+  savedCatalogVersion,
+  savedCatalogVerifiedDate,
+}: ResultsDashboardProps) {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
   const [sortDirection, setSortDirection] = useState<CostSortDirection>("desc");
 
@@ -72,9 +80,11 @@ export function ResultsDashboard({ workloads }: ResultsDashboardProps) {
                   Estimated API Spend &amp; Results Dashboard (USD)
                 </CardTitle>
               </div>
-              <Button asChild variant="outline" size="sm">
-                <Link href="#optimizer">Configure Workloads</Link>
-              </Button>
+              {!readOnly && (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="#optimizer">Configure Workloads</Link>
+                </Button>
+              )}
             </div>
             <CardDescription className="pt-1">
               Complete at least one valid workload entry above (or load example
@@ -124,12 +134,23 @@ export function ResultsDashboard({ workloads }: ResultsDashboardProps) {
               Estimated API Cost Summary (USD)
             </h3>
             <Badge variant="outline">Currency: USD</Badge>
+            {readOnly && (
+              <Badge variant="secondary">Read-Only Shared Report</Badge>
+            )}
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
             Deterministic calculation using catalog v
             {PRICING_CATALOG_METADATA.catalogVersion} (verified{" "}
             {PRICING_CATALOG_METADATA.lastVerifiedDate})
           </p>
+          {savedCatalogVersion &&
+            savedCatalogVersion !== PRICING_CATALOG_METADATA.catalogVersion && (
+              <p className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-900">
+                Shared under catalog v{savedCatalogVersion} (verified{" "}
+                {savedCatalogVerifiedDate ?? "Unknown"}); recalculated with
+                current catalog v{PRICING_CATALOG_METADATA.catalogVersion}.
+              </p>
+            )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -164,12 +185,14 @@ export function ResultsDashboard({ workloads }: ResultsDashboardProps) {
             </button>
           </div>
 
-          <Button asChild variant="outline" size="sm">
-            <Link href="#optimizer">
-              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-              Edit Workloads
-            </Link>
-          </Button>
+          {!readOnly && (
+            <Button asChild variant="outline" size="sm">
+              <Link href="#optimizer">
+                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                Edit Workloads
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

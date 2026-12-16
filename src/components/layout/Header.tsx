@@ -3,12 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, Sparkles, X } from "lucide-react";
+import { AuthAccountMenu } from "@/components/auth/AuthAccountMenu";
 import { Button } from "@/components/ui/button";
 
 const NAV_LINKS = [
   { href: "/#overview", label: "Overview" },
   { href: "/#optimizer", label: "Optimizer" },
   { href: "/#results-dashboard", label: "Dashboard" },
+  { href: "/workspaces", label: "Workspaces" },
   { href: "/docs", label: "Documentation" },
 ] as const;
 
@@ -50,7 +52,8 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
+          <AuthAccountMenu />
           <Button asChild size="sm">
             <Link href="/#optimizer">Start Optimizing</Link>
           </Button>
@@ -88,7 +91,11 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
-            <div className="pt-2 border-t border-slate-100">
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <AuthAccountMenu
+                compact
+                onAction={() => setMobileMenuOpen(false)}
+              />
               <Button asChild className="w-full">
                 <Link
                   href="/#optimizer"

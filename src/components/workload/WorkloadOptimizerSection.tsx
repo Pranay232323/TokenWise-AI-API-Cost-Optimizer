@@ -2,13 +2,16 @@ import {
   WorkloadForm,
   type IncomingWorkloadImport,
 } from "@/components/workload/WorkloadForm";
+import type { CloudWorkspaceDetail } from "@/types/workspace";
 
 interface WorkloadOptimizerSectionProps {
   incomingImport?: IncomingWorkloadImport | null;
+  initialCloudWorkspace?: CloudWorkspaceDetail | null;
 }
 
 export function WorkloadOptimizerSection({
   incomingImport,
+  initialCloudWorkspace = null,
 }: WorkloadOptimizerSectionProps = {}) {
   return (
     <section
@@ -36,7 +39,10 @@ export function WorkloadOptimizerSection({
           </div>
         </div>
 
-        <WorkloadForm incomingImport={incomingImport} />
+        <WorkloadForm
+          incomingImport={incomingImport}
+          initialCloudWorkspace={initialCloudWorkspace}
+        />
       </div>
     </section>
   );

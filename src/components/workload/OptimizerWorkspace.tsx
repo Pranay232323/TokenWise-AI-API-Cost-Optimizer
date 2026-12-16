@@ -5,9 +5,16 @@ import { PlainEnglishIntakeSection } from "@/components/sections/PlainEnglishInt
 import type { IncomingWorkloadImport } from "@/components/workload/WorkloadForm";
 import { WorkloadOptimizerSection } from "@/components/workload/WorkloadOptimizerSection";
 import { generateWorkloadId } from "@/lib/utils";
+import type { CloudWorkspaceDetail } from "@/types/workspace";
 import type { WorkloadInput } from "@/types/workload";
 
-export function OptimizerWorkspace() {
+interface OptimizerWorkspaceProps {
+  initialCloudWorkspace?: CloudWorkspaceDetail | null;
+}
+
+export function OptimizerWorkspace({
+  initialCloudWorkspace = null,
+}: OptimizerWorkspaceProps = {}) {
   const [incomingImport, setIncomingImport] =
     useState<IncomingWorkloadImport | null>(null);
 
@@ -30,7 +37,10 @@ export function OptimizerWorkspace() {
 
   return (
     <>
-      <WorkloadOptimizerSection incomingImport={incomingImport} />
+      <WorkloadOptimizerSection
+        incomingImport={incomingImport}
+        initialCloudWorkspace={initialCloudWorkspace}
+      />
       <PlainEnglishIntakeSection
         onConfirmWorkloads={handleConfirmExtractedWorkloads}
       />

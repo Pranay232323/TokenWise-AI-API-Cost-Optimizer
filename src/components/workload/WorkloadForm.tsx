@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CostAnalysisSection } from "@/components/cost/CostAnalysisSection";
+import { CloudWorkspaceBar } from "@/components/workspaces/CloudWorkspaceBar";
 import { WorkloadRowCard } from "@/components/workload/WorkloadRowCard";
 import { WorkloadSummaryBar } from "@/components/workload/WorkloadSummaryBar";
 import {
@@ -26,6 +27,7 @@ import {
   workloadCollectionSchema,
   type WorkloadFormValues,
 } from "@/schemas/workload";
+import type { CloudWorkspaceDetail } from "@/types/workspace";
 import type { WorkloadDataOrigin, WorkloadInput } from "@/types/workload";
 
 const INITIAL_WORKLOAD_ID = "starter-workload-1";
@@ -37,6 +39,7 @@ export interface IncomingWorkloadImport {
 
 interface WorkloadFormProps {
   incomingImport?: IncomingWorkloadImport | null;
+  initialCloudWorkspace?: CloudWorkspaceDetail | null;
 }
 
 function isBlankStarterRow(item: WorkloadInput | undefined): boolean {
@@ -55,7 +58,12 @@ const workloadFormResolver = zodResolver(
   workloadCollectionSchema
 ) as unknown as Resolver<WorkloadFormValues>;
 
-export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
+export function WorkloadForm({
+  incomingImport,
+  initialCloudWorkspace = null,
+}: WorkloadFormProps = {}) {
+  const [activeCloudWorkspace, setActiveCloudWorkspace] =
+    useState<CloudWorkspaceDetail | null>(initialCloudWorkspace);
   const [submitStatus, setSubmitStatus] = useState<{
     type: "success" | "error";
     message: string;
@@ -74,7 +82,10 @@ export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
   } = useForm<WorkloadFormValues>({
     resolver: workloadFormResolver,
     defaultValues: {
-      workloads: [createEmptyWorkload(INITIAL_WORKLOAD_ID)],
+      workloads:
+        initialCloudWorkspace && initialCloudWorkspace.workloads.length > 0
+          ? initialCloudWorkspace.workloads
+          : [createEmptyWorkload(INITIAL_WORKLOAD_ID)],
     },
     mode: "onBlur",
   });
@@ -108,6 +119,7 @@ export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
     clearSavedWorkloads,
   } = useWorkloadPersistence({
     onRestore: handleRestoreFromStorage,
+    skipInitialRestore: Boolean(initialCloudWorkspace),
   });
 
   const currentWorkloads: WorkloadInput[] =
@@ -117,6 +129,7 @@ export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
 
   useEffect(() => {
     if (!hasHydrated) return;
+    if (activeCloudWorkspace) return;
     if (skipNextPersistRef.current) {
       skipNextPersistRef.current = false;
       return;
@@ -124,7 +137,7 @@ export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
     if (watchedWorkloads && watchedWorkloads.length > 0) {
       persistWorkloads(watchedWorkloads as WorkloadInput[]);
     }
-  }, [hasHydrated, persistWorkloads, watchedWorkloads]);
+  }, [activeCloudWorkspace, hasHydrated, persistWorkloads, watchedWorkloads]);
 
   useEffect(() => {
     if (
@@ -295,6 +308,15 @@ export function WorkloadForm({ incomingImport }: WorkloadFormProps = {}) {
           </button>
         </div>
       )}
+
+      <CloudWorkspaceBar
+        currentWorkloads={currentWorkloads}
+        dataOrigin={dataOrigin}
+        hasHydrated={hasHydrated}
+        initialWorkspace={activeCloudWorkspace}
+        onClearLocalStorage={clearSavedWorkloads}
+        onWorkspaceLoaded={setActiveCloudWorkspace}
+      />
 
       <form
         onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}

@@ -10,10 +10,12 @@ import type { WorkloadDataOrigin, WorkloadInput } from "@/types/workload";
 
 interface UseWorkloadPersistenceOptions {
   onRestore: (workloads: WorkloadInput[], origin: WorkloadDataOrigin) => void;
+  skipInitialRestore?: boolean;
 }
 
 export function useWorkloadPersistence({
   onRestore,
+  skipInitialRestore = false,
 }: UseWorkloadPersistenceOptions) {
   const [hasHydrated, setHasHydrated] = useState(false);
   const [dataOrigin, setDataOrigin] = useState<WorkloadDataOrigin>("user");
@@ -21,20 +23,22 @@ export function useWorkloadPersistence({
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const result = loadWorkloadsFromStorage();
+    if (!skipInitialRestore) {
+      const result = loadWorkloadsFromStorage();
 
-    if (result.hadCorruptedData) {
-      setStorageNotice(
-        "Previously saved browser data was malformed and has been safely reset."
-      );
-    } else if (result.state) {
-      setDataOrigin(result.state.origin);
-      setLastSavedAt(result.state.updatedAt);
-      onRestore(result.state.workloads, result.state.origin);
+      if (result.hadCorruptedData) {
+        setStorageNotice(
+          "Previously saved browser data was malformed and has been safely reset."
+        );
+      } else if (result.state) {
+        setDataOrigin(result.state.origin);
+        setLastSavedAt(result.state.updatedAt);
+        onRestore(result.state.workloads, result.state.origin);
+      }
     }
 
     setHasHydrated(true);
-  }, [onRestore]);
+  }, [onRestore, skipInitialRestore]);
 
   const persistWorkloads = useCallback(
     (workloads: WorkloadInput[], originOverride?: WorkloadDataOrigin) => {

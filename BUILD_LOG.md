@@ -27,3 +27,10 @@
 **Learned:** [Actual learning]
 **Stuck on:** [Actual blockers]
 **Tomorrow:** Report export, persistence, and shareable report links (Supabase).
+
+## Day 5 — 2026-12-16
+**Hours worked:** [Actual hours]
+**Shipped today:** [Actual completed work]
+**Learned:** [Actual learning]
+**Stuck on:** [Actual blockers]
+**Next:** Connect live Supabase project credentials, run SQL migration + RLS verification, and review end-to-end flows.
