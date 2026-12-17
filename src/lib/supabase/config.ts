@@ -35,13 +35,13 @@ export function getSafeSiteOrigin(fallbackOrigin?: string): string {
 }
 
 export function sanitizeRedirectPath(rawNext: string | null): string {
-  if (!rawNext) return "/workspaces";
+  if (!rawNext) return "/";
   if (
     !rawNext.startsWith("/") ||
     rawNext.startsWith("//") ||
     rawNext.startsWith("/\\")
   ) {
-    return "/workspaces";
+    return "/";
   }
   return rawNext;
 }

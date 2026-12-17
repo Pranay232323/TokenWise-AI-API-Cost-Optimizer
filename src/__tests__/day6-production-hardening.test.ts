@@ -21,14 +21,13 @@ describe("Day 6 Production Hardening, Routing, Meterline & Lead Capture", () => 
   });
 
   it("sanitizes OAuth/email callback redirect paths against open redirects", () => {
-    expect(sanitizeRedirectPath(null)).toBe("/workspaces");
+    expect(sanitizeRedirectPath(null)).toBe("/");
+    expect(sanitizeRedirectPath("/")).toBe("/");
     expect(sanitizeRedirectPath("/workspaces")).toBe("/workspaces");
     expect(sanitizeRedirectPath("/?workspace=123")).toBe("/?workspace=123");
-    expect(sanitizeRedirectPath("//evil.example.com")).toBe("/workspaces");
-    expect(sanitizeRedirectPath("/\\evil.example.com")).toBe("/workspaces");
-    expect(sanitizeRedirectPath("https://evil.example.com")).toBe(
-      "/workspaces"
-    );
+    expect(sanitizeRedirectPath("//evil.example.com")).toBe("/");
+    expect(sanitizeRedirectPath("/\\evil.example.com")).toBe("/");
+    expect(sanitizeRedirectPath("https://evil.example.com")).toBe("/");
   });
 
   it("resolves safe origin preferring explicit runtime origin over static env fallback", () => {

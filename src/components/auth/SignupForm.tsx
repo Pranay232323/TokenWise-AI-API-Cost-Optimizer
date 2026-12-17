@@ -64,7 +64,7 @@ export function SignupForm() {
         email: parsed.data.email,
         password: parsed.data.password,
         options: {
-          emailRedirectTo: `${origin}/auth/callback?next=/workspaces`,
+          emailRedirectTo: `${origin}/auth/callback?next=/`,
         },
       });
 
@@ -75,8 +75,9 @@ export function SignupForm() {
 
       if (data.session) {
         setConfirmationMessage(
-          "Your account is created and signed in. You can now save workspaces to the cloud."
+          "Your account is created and signed in. Redirecting to TokenWise..."
         );
+        window.location.assign("/");
       } else {
         setConfirmationMessage(
           `Confirmation email sent to ${parsed.data.email}. Open the verification link in your inbox to activate your account.`

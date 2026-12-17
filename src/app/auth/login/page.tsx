@@ -16,7 +16,7 @@ interface LoginPageProps {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const rawNext = typeof params.next === "string" ? params.next : "/workspaces";
+  const rawNext = typeof params.next === "string" ? params.next : "/";
   const nextPath = sanitizeRedirectPath(rawNext);
 
   if (isSupabaseConfigured()) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,6 @@ const updatePasswordSchema = z
   });
 
 export function UpdatePasswordForm() {
-  const router = useRouter();
   const configured = isSupabaseConfigured();
 
   const [password, setPassword] = useState("");
@@ -65,10 +63,9 @@ export function UpdatePasswordForm() {
         return;
       }
 
-      setSuccessMessage("Your password has been updated. Redirecting to workspaces...");
+      setSuccessMessage("Your password has been updated. Redirecting to TokenWise...");
       setTimeout(() => {
-        router.push("/workspaces");
-        router.refresh();
+        window.location.assign("/");
       }, 1200);
     } catch {
       setErrorMessage("Unable to update your password right now. Please try again.");

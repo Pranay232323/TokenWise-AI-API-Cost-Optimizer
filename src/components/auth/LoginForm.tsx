@@ -22,7 +22,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({
-  nextPath = "/workspaces",
+  nextPath = "/",
   initialMessage,
   initialError,
 }: LoginFormProps) {
@@ -71,7 +71,7 @@ export function LoginForm({
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//")
           ? nextPath
-          : "/workspaces";
+          : "/";
       window.location.assign(safeNext);
     } catch {
       setErrorMessage("Unable to sign in right now. Please try again.");
