@@ -1,36 +1,35 @@
 # TokenWise — Unit Economics (`UNIT_ECONOMICS.md`)
 
-*(All figures below are directional operating assumptions modeled to evaluate TokenWise as Meterline's free lead-generation funnel.)*
+*(These numbers are rough operating estimates to check whether a free calculator makes financial sense as Meterline's lead-gen funnel.)*
 
-## 1. Value of a Converted Meterline Customer (LTV)
-- **Target converted customer profile:** Seed–Series B SaaS team spending **$5,000/month** gross LLM API spend (`$60,000/year`) that routes/commits volume through Meterline.
-- **Meterline take-rate / gross margin model:** Meterline purchases wholesale committed capacity and operates a routing gateway, delivering ~20% list savings to the customer while capturing an assumed **15% net gross margin** on routed/committed spend (after upstream token COGS and gateway infra):
-  - Monthly gross profit per customer = `$5,000 × 0.80 (post-discount spend) × 0.15` = **$600/month** gross profit (`$7,200/year` GP).
-- **Retention assumption:** Typical infrastructure gateway stickiness averages **24 months** (`~4.1%` monthly churn):
-  - **Customer LTV** = `$600 × 24` = **$14,400 gross profit** per converted customer.
+## What a Converted Customer Is Worth (LTV)
+Suppose a typical Seed–Series B team converting through TokenWise spends **$5,000/month** gross on LLM APIs (`$60,000/year`). Meterline gives them ~20% savings off list rates using wholesale committed capacity + routing (`$4,000/month` customer spend). If Meterline nets an assumed **15% gross margin** on that spend after upstream token COGS and gateway infrastructure:
+- **Monthly gross profit per customer:** `$4,000 × 0.15` = **$600/month** (`$7,200/year`).
+- Assuming an average **24-month retention** (sticky routing/billing infra once integrated):
+  - **Customer LTV:** `$600 × 24` = **$14,400 gross profit**.
 
-## 2. Customer Acquisition Cost (CAC) by Channel
+## CAC by Acquisition Channel
+TokenWise itself is cheap to run: deterministic calculations cost `$0`, and our `$5/day` Gemini budget cap keeps extraction spend under `~$150/month` worst-case even under heavy usage. Most cost is engineering/sales time:
 
-| GTM Channel | Direct Cost / Mo | Monthly Qualified Leads | Assumed Lead -> Paid | Paid Customers / Mo | Blended CAC |
+| Channel | Est. Monthly Cost | Qualified High-Spend Leads | Lead -> Customer | New Customers / Mo | Rough CAC |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Founder / Show HN / X Teardowns** | ~$250 (time + hosting + Gemini `$5/day` cap) | 40 leads | 10% (`4` customers) | 4 | **~$62.50** |
-| **Organic SEO & Shared `/reports/` Viral Loop** | ~$150 (`Resend` + Supabase + content) | 60 leads | 10% (`6` customers) | 6 | **~$25.00** |
-| **Meterline Outbound / Gateway Benchmarks** | ~$1,500 (AE/SDR follow-up time) | 30 high-spend (`>$1k savings`) leads | 20% (`6` customers) | 6 | **~$250.00** |
+| **X Teardowns & Show HN** | ~$250 (hosting + content time) | 40 | 10% | 4 | **~$63** |
+| **Organic SEO & Shared `/reports/` Links** | ~$150 (Supabase + Resend + maintenance) | 60 | 10% | 6 | **~$25** |
+| **Meterline Outbound / Gateway Benchmarks** | ~$1,500 (founder/AE follow-up time) | 30 (`>$1k savings`) | 20% | 6 | **~$250** |
 
-Even factoring founder/sales engineering time (`~$2,000/mo` allocated SDR/founder time across 10–16 closed accounts/mo), **blended fully loaded CAC stays around $180–$350**, yielding a **40x+ LTV:CAC** and **< 1 month CAC payback**.
+Even after adding `~$2,000/month` of sales-engineering time across 12–16 closes, **blended CAC sits around $200–$350**, giving a **40x+ LTV:CAC** and under 1-month payback.
 
-*(Variable cost per TokenWise visitor: deterministic calculation = `$0`; Gemini plain-English extraction capped at `~$0.011/request` max via `dailyBudgetGuard`, so 1,000 AI extractions cost under `$12`.)*
+## Required Conversion Rates to Stay Profitable
+If handling a live sales walkthrough + pilot onboarding costs Meterline roughly **$250** per booked call in team time:
+- **Report Run -> Email Captured:** `15%` (high because results render *before* asking for email)
+- **Email Lead (in the `> $1k/mo` savings tier) -> Call Booked:** `25%`
+- **Call Booked -> Paying Customer:** `30%`
 
-## 3. Funnel Conversion Rates Required for Profitability
-With a loaded cost of **~$250** to handle each high-touch sales evaluation call (15-min AE call + 30-min solutions engineer setup):
-- **Report Generated -> Email Captured (`Lead`):** Target **15%** (realistic when value is shown *before* asking for email).
-- **Email Captured -> Call Booked (among `> $1,000/mo` savings segment):** Target **25%**.
-- **Call Booked -> Paying Meterline Customer:** Target **30%**.
-- **End-to-End Report-to-Customer Rate:** `0.15 × 0.25 × 0.30` = **1.125%** of leads/reports -> wait: among *email-captured* leads, `0.25 × 0.30` = **7.5%**, so `~13` qualified high-savings leads yield 1 `$14,400`-LTV customer (`$14,400 >> $250` sales-call cost). Even if conversion drops **5x** (to `1.5%` of high-savings email leads), LTV (`$14,400`) still far exceeds sales + infra CAC (`~$1,500`).
+Among qualified email leads, `0.25 × 0.30` = **7.5% close rate** (`~13` email leads per closed customer). One `$14,400` LTV customer easily covers `~3` sales calls (`$750`) plus infra costs. Even if real conversion drops to **2%** (`1 in 50` qualified leads), unit economics stay strongly positive.
 
-## 4. Path to $1M ARR via TokenWise in 18 Months
-- Meterline's **$1M ARR** requires roughly **139 active customers** paying an average of **$7,200/year net margin** (or **~21–25 net new customers per quarter** ramping from Month 3 to Month 18, accounting for ~10% annual logo churn -> ~155 gross closes over 18 months).
-- **Math for what must be true:**
-  - `155` closed customers ÷ `7.5%` (Email -> Call -> Paid) = **~2,067 qualified high-savings (`>$1k/mo`) email leads** over 18 months (**~115 qualified leads/month**).
-  - At a `15%` Report-to-Email capture rate, TokenWise needs **~770 completed reports/month** (**~2,500–3,000 monthly visitors**).
-  - *Crucial Growth Lever:* Every shared `/reports/<token>` card carries a dynamic OG savings image into Slack, X, and board decks—meaning **a 0.35 viral K-factor** (every 3 shared reports bring 1 new engineering lead back to run their own numbers) cuts paid acquisition reliance to near zero.
+## Path to $1M ARR in 18 Months
+- Reaching **$1M ARR** (`~$1M/year` net margin to Meterline) requires roughly **139 active customers** at `$7,200/year` GP each — or around **155 gross closes over 18 months** accounting for ~10% annual churn (**~25 new accounts/quarter** once ramped).
+- Working backward at a `7.5%` email-to-paid conversion rate:
+  - `155 ÷ 0.075` = **~2,067 qualified `> $1k/mo` email leads** over 18 months (**~115 leads/month**).
+  - At `15%` report-to-email capture, TokenWise needs **~770 completed reports/month** (~2,500–3,000 monthly visitors).
+- That works without paid ads if **shared `/reports/<token>` URLs** (and their dynamic OG savings preview cards) bring even `0.3` new visitors per shared report when teams drop links into Slack or investor updates.

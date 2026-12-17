@@ -1,34 +1,33 @@
 # TokenWise — Landing Copy (`LANDING_COPY.md`)
 
-## Hero Section
-- **Headline (5 words):** Stop Overpaying for AI APIs.
+## Hero Copy
+- **Hero Headline (5 words):** Stop Overpaying for AI APIs.
 - **Subheadline (16 words):** Analyze your LLM workloads, discover cheaper model alternatives, and understand how much your team could save.
 - **Primary CTA:** Analyze My AI Costs
-- **Secondary CTA:** Explore How It Works
 
 ---
 
-## Social Proof Block *(Labeled Mocked — Pre-Launch Illustration Only)*
-> **Label: Mocked Social Proof for Landing Preview**
-> *"Trusted by 140+ AI engineering teams auditing OpenAI, Anthropic, and Gemini spend before scaling."*
-> - **M. Patel, VP Engineering (Series A SaaS):** *"TokenWise spotted that 80% of our ticket tagging didn't need a frontier model—cutting our monthly API bill without touching user-facing chat."* *(Mocked)*
-> - **D. Chen, Founding Engineer (DevTools Startup):** *"Turning messy architecture notes into an exact caching + batching breakdown saved us hours of spreadsheet guesswork."* *(Mocked)*
+## Social Proof *(Mocked Example Block — Labeled Clearly)*
+> **Note: Mocked Social Proof for Landing Preview**
+> *"Used by 140+ engineering teams to audit OpenAI, Anthropic, and Gemini spend before scaling."*
+> - **M. Patel, VP Engineering (Series A SaaS):** *"TokenWise showed us our ticket-tagging pipeline didn't need a frontier chat model, cutting our monthly bill without touching customer-facing replies."* *(Mocked)*
+> - **D. Chen, Founding Engineer (DevTools):** *"Turning rough architecture notes into an actual caching and batching breakdown saved us hours of messy spreadsheet math."* *(Mocked)*
 
 ---
 
-## Frequently Asked Questions (FAQ)
+## FAQ
 
 1. **Is my data stored?**  
-   No login is required to calculate costs. When you use the browser calculator, your workload configuration stays only in your browser's `localStorage` (`tokenwise.workloads.v1`). Plain-English descriptions sent to `/api/extract-workloads` are validated on the server and forwarded only to Google Gemini without logging workload text to disk. Data is saved to Supabase PostgreSQL only if you explicitly save a cloud workspace or submit your email to generate a shareable report link—and public share URLs strip your email, company name, and account IDs.
+   No login is needed to run calculations. Your manual workload entries stay only inside your browser's `localStorage` (`tokenwise.workloads.v1`). Plain-English notes sent to Gemini aren't logged to disk by our server. Data is only saved in Supabase Postgres if you intentionally submit your email to save/share a report or sign into an account—and public `/reports/<token>` URLs completely strip your email and company name.
 
 2. **How accurate is this?**  
-   All dollar math is 100% deterministic (`BigInt` scaled decimal arithmetic against our versioned pricing catalog, currently `v2026-12-14.2` verified `2026-12-14`), never estimated by an LLM. When a model's rate is tier-dependent, enterprise-only, or deprecated without verified public pricing, TokenWise marks it **"Pricing unavailable"** instead of guessing. Variable surcharges (cache-write TTL fees, Gemini cache storage fees, DeepSeek off-peak windows, and Mistral regional +10% endpoints) are explicitly disclosed in the UI.
+   All calculations run deterministically in TypeScript (`BigInt` decimal math) using official provider rates (`v2026-12-14.2`, verified `2026-12-14`)—never guessed by an LLM. When a model's price is enterprise-only, deprecated, or ambiguous, TokenWise prints **"Pricing unavailable"** instead of pretending it's `$0`. Excluded variable charges (cache-write TTL fees, Gemini cache storage, DeepSeek off-peak windows, and Mistral regional `+10%` surcharges) are clearly listed below the dashboard.
 
-3. **Do you use AI to calculate prices or savings?**  
-   No. AI (`gemini-2.5-flash`) is used exclusively to parse plain-English workload descriptions into editable structured fields (`Provided by you`, `AI inferred`, or `Missing information`). Every cost, caching, batching, routing, and discount calculation runs in deterministic TypeScript code.
+3. **Does an AI choose the savings or calculate the prices?**  
+   No. Gemini 2.5 Flash only converts plain-English notes into editable form rows and marks anything unmentioned as `AI inferred` or `Missing information`. Every cost, caching, batching, routing, and discount number comes strictly from deterministic code.
 
-4. **How do you avoid double-counting savings?**  
-   TokenWise evaluates levers in a strict order: first applying prompt caching to repeated input prefixes, then applying batch discounts only to the remaining uncached input tokens and batchable output tokens, and finally modeling Meterline's 20% committed-capacity discount on remaining spend. Standalone model downgrades and routing are presented separately from caching+batching on the current model.
+4. **How do you prevent double-counting savings?**  
+   TokenWise applies levers in order: prompt caching first on repeated input prefixes, then 24-hour batching only on remaining uncached tokens, and Meterline's 20% committed discount on what's left. Model swaps and routing (`40/60` or `60/40`) are shown as separate standalone comparisons so savings aren't stacked past 100%.
 
-5. **Can I share the cost breakdown with my CTO or finance team?**  
-   Yes. Click **Save & Generate Share Link** below the results dashboard (no login needed) or save a cloud workspace to generate a cryptographic `/reports/<token>` URL. Recipients see a read-only interactive report with a dynamic social preview card—with your email and company name completely stripped.
+5. **Can I share the cost breakdown without making my team sign up?**  
+   Yes. Click **Save & Generate Share Link** under the dashboard to create a public read-only `/reports/<token>` page with a social preview card—zero login required and zero personal details shown.

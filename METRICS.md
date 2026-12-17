@@ -1,26 +1,25 @@
-# TokenWise — Product Metrics & Analytics (`METRICS.md`)
+# TokenWise — Product Metrics (`METRICS.md`)
 
-*(Designed for an episodic, high-intent B2B lead-generation tool used quarterly/semi-annually — NOT a daily-habit app.)*
+Because engineering teams usually review their AI bills once a quarter (or right after an unexpected invoice spike), **Daily Active Users (DAU) would be the wrong metric to optimize**. Someone using TokenWise every morning isn't realistic — what matters is whether visitors get answers they trust and actually convert into leads.
 
-## 1. North Star Metric
-**Qualified High-Savings Leads Captured per Week** (`reports saved with email where detected monthly savings >= $1,000/month OR Meterline call requested`).
+## North Star Metric
+**Qualified High-Savings Reports Saved per Week** — specifically, zero-login lead reports or cloud workspaces saved where detected monthly savings are **`>= $1,000/month`** (or a Meterline walkthrough was requested).
 
-- *Why this (and NOT Daily Active Users)?* Engineers do not audit LLM bills every morning; they use TokenWise **1–4 times a year** (before scaling, after a shock invoice, or during quarterly vendor reviews). Measuring DAU or session frequency rewards noisy toy usage and hides failure. Qualified high-savings leads directly measure whether TokenWise delivered believable, transparent value and surfaced a real pipeline customer for Meterline.
+This connects user value directly to business impact: nobody enters their work email and clicks *"request a Meterline call"* unless the cost breakdown looked credible enough to share internally.
 
-## 2. Three Input Metrics That Drive the North Star
-1. **Analyzer Completion Rate:** `%` of landing visitors who run at least one valid priced workload analysis (`workload_calculated / landing_pageview`). Measures friction in plain-English intake (`POST /api/extract-workloads`) vs. manual form completion.
-2. **Shareable Report Generation Rate:** `%` of calculated dashboards saved into a public `/reports/<token>` URL (either zero-login lead capture or authenticated cloud workspace). Measures whether users trust the numbers enough to send them to their CTO/finance lead.
-3. **High-Intent Viral Coefficient (`K-factor`):** New visitors arriving via shared `/reports/<token>` pages who subsequently run their own workload calculation (`new_runs_from_report_referrer / total_shared_reports`). Measures the organic growth loop without paid ads.
+## 3 Input Metrics That Drive It
+1. **Analyzer Completion Rate (`completed_analyses / landing_visitors`):** Shows whether visitors actually get past workload intake (either via plain-English Gemini extraction or manual input) to see a calculated dashboard.
+2. **Report Save & Share Rate (`shared_reports_created / completed_analyses`):** Shows whether engineers trust the numbers enough to export/share `/reports/<token>` with their CTO or finance team.
+3. **Share-Link Viral Lift (`new_analyses_from_report_referrer / shared_reports_viewed`):** Tracks how many recipients of a read-only report click through to run their own team's numbers.
 
-## 3. What We Would Instrument First
-1. **Funnel Telemetry Events (Privacy-Safe, No Prompt Text Logged):**
-   - `intake_mode_selected` (`manual` | `ai_extraction` | `example_loaded`)
-   - `extraction_completed` (`success` | `validation_failed` | `budget_capped` | `rate_limited`, plus workload count — never raw prompt strings)
-   - `cost_dashboard_rendered` (`priced_count`, `unavailable_count`, `savings_band`: `<50` | `50_to_1000` | `>=1000`)
-   - `lead_report_submitted` (`savings_band`, `wants_meterline_call`, `wants_price_drop_alerts`)
-   - `public_report_viewed` (`status`: `valid` | `revoked` | `expired` | `not_found`, plus `referrer_source`)
-   *(Using an event table in Supabase or lightweight PostHog with strict PII scrubbing.)*
+## What I Would Instrument First
+I'd log 5 lightweight, privacy-safe funnel events (never logging raw prompt descriptions or emails inside analytics):
+- `intake_used` (`manual` | `ai_extraction` | `example`)
+- `extraction_outcome` (`ok` | `validation_error` | `rate_limited` | `budget_capped`)
+- `dashboard_calculated` (`priced_count`, `unavailable_count`, `savings_band`: `<50` | `50_to_1000` | `>=1000`)
+- `lead_report_saved` (`savings_band`, `requested_call`, `requested_price_alerts`)
+- `public_report_viewed` (`status`: `valid` | `revoked` | `expired`)
 
-## 4. What Number Would Make Us Change Direction
-- **Trigger to pivot intake/UX (`Analyzer Completion < 25%`):** If fewer than 1 in 4 visitors complete even one workload calculation, manual token fields + intake friction are still too high — we would prioritize **OpenAI/Anthropic CSV usage export upload** (Zero-typing import) ahead of everything else.
-- **Trigger to rethink trust/offer (`Report-to-Email < 5%` despite `>= $1,000/mo` savings):** If engineers see `$1k+` estimated savings yet refuse to enter their email or book a call, they either distrust the model quality assumptions or perceive Meterline as spammy — we would add **live side-by-side prompt spot-checking** (`current model vs. recommended smaller model`) to prove quality before asking for email.
+## What Number Would Make Me Change Direction
+- **If `Analyzer Completion < 25%`:** Typing token counts or even writing descriptions is still too much work. I would immediately build **OpenAI/Anthropic CSV usage export upload** so users can drop in a billing CSV instead of typing.
+- **If `Saved Lead Conversion < 5%` on `>= $1,000/mo` runs:** Engineers see big savings numbers but don't trust the cheaper-model quality trade-off (just like `u/alissonidalo` warned about retries eating cheap-model gains). I would add **side-by-side live prompt spot-checking** before asking for an email.

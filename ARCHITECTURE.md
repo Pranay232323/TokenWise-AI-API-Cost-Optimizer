@@ -1,144 +1,84 @@
-# TokenWise — System Architecture
+# TokenWise — Architecture (`ARCHITECTURE.md`)
 
-## 1. Architectural Overview
-
-TokenWise is built as a modular Next.js App Router application delivered across six milestones:
-
-1. Structured workload intake and local persistence *(Day 1)*
-2. Plain-English AI workload extraction & review *(Day 2)*
-3. Verified model pricing catalog & deterministic cost/optimization engine *(Day 3)*
-4. Results dashboard, spending breakdown & Recharts visualizations *(Day 4)*
-5. Supabase PostgreSQL backend, authentication, cloud workspaces & shareable read-only reports *(Day 5)*
-6. Production hardening, serverless adaptation, security headers & deployment readiness *(Day 6)*
-
----
-
-## 2. Technology Choices
-
-- **Next.js 15 App Router + TypeScript:** Unified frontend UI, Server Components, Middleware session refresh, and Node.js API routes (`/api/extract-workloads`, `/api/workspaces/*`, `/api/reports/[token]`) with defensive security headers in `next.config.ts`.
-- **Supabase SSR (`@supabase/ssr`, `@supabase/supabase-js`):** PostgreSQL database, Row Level Security (RLS), PKCE email/password Auth, cookie-backed server/middleware sessions, and scoped public report RPC.
-- **Google Gen AI SDK (`@google/genai` `^3.9.0`) + `gemini-2.5-flash`:** Used strictly for natural-language workload extraction; never used for cost calculation or model ranking.
-- **Deterministic TypeScript Cost Engine (`src/lib/calculator/`):** Single source of truth backed by `BigInt` scaled decimal math (`10^-12` internal scale). Used uniformly across live optimizer edits, saved cloud workspaces, and public read-only shared reports.
-- **Recharts (`^2.15.3`):** Responsive client-side charts driven strictly by `src/lib/dashboard/transformers.ts`.
-- **Tailwind CSS + shadcn/ui + Lucide:** Responsive B2B SaaS UI primitives (`375px` mobile drawer, tablet drawer below `1024px`, full desktop header at `lg:`+).
-- **React Hook Form + Zod:** Shared validation contracts across forms, `localStorage`, API routes, and database mapping.
-- **Vitest + Testing Library:** Automated unit and integration tests using fixed deterministic pricing fixtures and mocked Supabase clients.
-
----
-
-## 3. Current Project Structure (Day 6)
-
-```text
-supabase/
-├── migrations/202612160001_initial_schema.sql  # Tables, triggers, RLS policies, grants, get_shared_report_by_hash RPC
-└── rls-verification.sql                        # Manual PostgreSQL/RLS verification script
-src/
-├── middleware.ts                               # Refreshes Supabase Auth session & protects /workspaces
-├── app/
-│   ├── api/
-│   │   ├── extract-workloads/route.ts          # Server-side Gemini extraction endpoint (Cache-Control: no-store)
-│   │   ├── reports/[token]/route.ts            # Rate-limited public shared report lookup (Cache-Control: no-store)
-│   │   └── workspaces/                         # Authenticated workspace CRUD, local import, share & revoke routes
-│   ├── auth/                                   # Login, signup, reset-password, update-password & open-redirect-safe /auth/callback
-│   ├── docs/page.tsx                           # Technical documentation route
-│   ├── reports/[token]/page.tsx                # Public read-only shared report SSR page
-│   ├── workspaces/page.tsx                     # Protected saved workspaces list page
-│   ├── layout.tsx                              # Root layout, Header (with AuthAccountMenu) & Footer
-│   └── page.tsx                                # Main Optimizer workspace (supports ?workspace=<id>)
-├── components/
-│   ├── auth/                                   # AuthAccountMenu, AuthFormCard, Login/Signup/Reset/Update forms
-│   ├── cost/CostAnalysisSection.tsx            # Delegates to ResultsDashboard
-│   ├── dashboard/                              # ResultsDashboard (supports readOnly + catalog notice), KPIs, charts, table
-│   ├── extraction/                             # ExtractionReviewPanel & ExtractionReviewCard
-│   ├── layout/                                 # Header (lg breakpoint + mobile drawer) and Footer
-│   ├── reports/                                # PublicSharedReportView
-│   ├── sections/                       # Hero, How It Works, PlainEnglishIntakeSection
-│   ├── ui/                                     # Reusable shadcn/ui-style primitives
-│   ├── workload/                               # OptimizerWorkspace, WorkloadForm, WorkloadRowCard, WorkloadSummaryBar
-│   └── workspaces/                             # CloudWorkspaceBar (Save/Update/Import/Share) & WorkspacesListClient
-├── config/
-│   ├── pricing-catalog.ts                      # Versioned verified pricing records & official source metadata
-│   └── providers.ts                            # Centralized provider/model catalog & example presets
-├── hooks/
-│   └── useWorkloadPersistence.ts               # Hydration-safe localStorage lifecycle hook
-├── lib/
-│   ├── calculator/                             # Deterministic BigInt cost engine & precision helpers
-│   ├── dashboard/transformers.ts               # Pure chart, table, KPI & optimization view-model transformers
-│   ├── extraction/                             # Gemini client, prompts, service, validator
-│   ├── security/
-│   │   ├── budget-guard.ts                     # Serverless-safe (/tmp + memory fallback) $5/day Gemini spend guard
-│   │   ├── rate-limiter.ts                     # In-memory per-IP rate limiter (extraction & public reports)
-│   │   └── share-tokens.ts                     # crypto.randomBytes(32) generator & SHA-256 hash helpers
-│   ├── supabase/
-│   │   ├── config.ts                           # Graceful config detection & origin helper
-│   │   ├── client.ts                           # Browser SSR client
-│   │   ├── middleware.ts                       # Cookie-sync session & route guard helper
-│   │   └── server.ts                           # Server Component & API route client + getAuthenticatedUser()
-│   ├── workspaces/
-│   │   ├── api-helpers.ts                      # Shared route handlers, auth guards & Cache-Control: no-store headers
-│   │   └── service.ts                          # Workspace CRUD, duplicate-safe import & share-token operations
-│   └── storage.ts                              # Validated localStorage serialization & error recovery
-├── schemas/                                    # Zod schemas for workloads, AI extraction, workspaces & share tokens
-└── types/                                      # Domain, extraction, pricing & workspace TypeScript contracts
-```
-
----
-
-## 4. Supabase Backend, RLS & Share-Token Architecture
-
-### Schema, Grants & Row Level Security
-- **`workspaces`:** `id (uuid)`, `user_id (uuid -> auth.users)`, `name`, `catalog_version`, `last_verified_date`, `created_at`, `updated_at`.
-- **`workspace_workloads`:** Stores all Day 1–3 workload attributes with non-negative/range `CHECK` constraints and parent workspace ownership checks.
-- **`shared_reports`:** Stores `workspace_id`, `user_id`, `report_title`, unique SHA-256 `token_hash`, `token_prefix`, `workloads_snapshot (jsonb)`, `catalog_version`, `catalog_verified_date`, `expires_at`, `revoked_at`.
-- **Grants & Policies:** Explicit table `GRANT`s give `authenticated` CRUD gated by `auth.uid() = user_id` RLS policies. `anon` has no direct table privileges and queries solely through `SECURITY DEFINER` RPC `public.get_shared_report_by_hash(p_token_hash)`, which strips all private IDs and emails.
-
----
-
-## 5. System Diagram & End-to-End Data Flow
+## 1. System Diagram
 
 ```mermaid
 flowchart LR
-  User["Visitor Browser (React + RHF + localStorage)"]
-  IntakeApi["POST /api/extract-workloads\n(Rate Limiter + $5/day Guard)"]
-  Gemini["Google Gemini 2.5 Flash\n(Structured JSON Extraction Only)"]
-  Engine["Deterministic BigInt Cost Engine\n(src/lib/calculator/cost-engine.ts)"]
-  Dashboard["Results Dashboard & Recharts\n(Savings Levers + Smart CTAs)"]
+  User["Browser (React + RHF + localStorage)"]
+  Intake["POST /api/extract-workloads\n(IP Rate Limit + $5/day Guard)"]
+  Gemini["Gemini 2.5 Flash\n(Structured JSON Only)"]
+  Engine["BigInt Cost Engine\n(src/lib/calculator/cost-engine.ts)"]
+  Dash["Results Dashboard & Recharts\n(Smart CTAs + Lever Breakdown)"]
   LeadApi["POST /api/leads/report\n(Zero-Login Capture + Resend)"]
-  Workspaces["Supabase Auth + /workspaces\n(Cloud Sync & Share Mgmt)"]
-  DB["Supabase PostgreSQL + RLS\n(workspaces, shared_reports, lead_reports)"]
-  PublicReport["Public /reports/[token]\n+ Dynamic OG Image (next/og)"]
+  Workspaces["Supabase Auth + /workspaces\n(Cloud Workspaces & Share UI)"]
+  DB["Supabase Postgres + RLS\n(workspaces, shared_reports, lead_reports)"]
+  Public["Public /reports/[token]\n+ Dynamic OG Image (next/og)"]
 
-  User -->|"Plain English <= 5k chars"| IntakeApi
-  IntakeApi --> Gemini
-  Gemini -->|"Zod Validated + Provenance"| User
-  User -->|"Manual / Edited Workloads"| Engine
-  Engine --> Dashboard
-  Dashboard -->|"Save Report + Email"| LeadApi
-  Dashboard <-->|"Optional Sign-In"| Workspaces
+  User -->|"Plain English <= 5k chars"| Intake
+  Intake --> Gemini
+  Gemini -->|"Zod Checked + Provenance"| User
+  User -->|"Manual or Edited Rows"| Engine
+  Engine --> Dash
+  Dash -->|"Email + Snapshot"| LeadApi
+  Dash <-->|"Optional Sign-In"| Workspaces
   LeadApi -->|"create_lead_shared_report RPC"| DB
-  Workspaces -->|"RLS Owner Scoped"| DB
-  DB -->|"get_shared_report_by_hash RPC"| PublicReport
+  Workspaces -->|"RLS Owner Policies"| DB
+  DB -->|"get_shared_report_by_hash RPC"| Public
 ```
 
-### Data Flow: Plain-English Input to Final Public Report
-1. **Intake (`POST /api/extract-workloads`):** Untrusted text (`<= 5,000` chars) passes IP rate limiting (`10/min`, `30/hr`) and `$5/day` budget reservation, calls Gemini 2.5 Flash wrapped in `<untrusted_workload_description>` boundaries, validates structured JSON with Zod, rejects fabricated `qualityRequirement` defaults, and returns `Provided by you` / `AI inferred` / `Missing information` fields for user review.
-2. **Deterministic Calculation (`calculatePortfolioCost`):** Reviewed workloads sync into the React Hook Form state (`localStorage` persisted) and run through pure `BigInt` math (`10^-12` scale) against versioned catalog `v2026-12-14.2` — computing baseline spend, standalone caching, batching, combined caching+batching, smart routing (`40/60` or `60/40`), Meterline `-20%` committed capacity, and top 3 compatible alternatives.
-3. **Persistence & Public Sharing (`POST /api/leads/report` or `/api/workspaces/[id]/shares`):** Generates a 256-bit `crypto.randomBytes(32)` token, persists only `SHA-256(token)` + `workloads_snapshot` in PostgreSQL, optionally sends transactional email via Resend, and renders `/reports/[token]` + dynamic Open Graph image (`opengraph-image.tsx`) without exposing PII.
+---
+
+## 2. Why I Chose This Stack
+
+- **Next.js 15 App Router + TypeScript:** Gives me SSR public report pages (`/reports/[token]`), dynamic `next/og` social image generation, cookie-backed auth middleware, and Node API routes in one repo without maintaining a separate Express backend.
+- **React Hook Form + Zod:** Shares one strict schema across the workload form, `localStorage` recovery, Gemini output parsing, and API request validation.
+- **Google Gemini 2.5 Flash (`@google/genai`):** Fast and cheap enough for parsing messy workload descriptions into JSON, while strictly quarantined away from pricing calculations.
+- **Supabase Postgres + RLS (`@supabase/ssr`):** Gives real PostgreSQL persistence, Row Level Security, and built-in email auth out of the box without managing a custom auth/token database.
+- **Pure `BigInt` Calculation Layer + Recharts:** Keeps dollar arithmetic exact (`10^-12` scale) and lets every chart read from one pure transformer file (`src/lib/dashboard/transformers.ts`).
 
 ---
 
-## 6. Bounding LLM Cost & Latency
-- **Model Selection:** Uses `gemini-2.5-flash` with deterministic `responseSchema` decoding (`maxOutputTokens` capped, single transient retry on 429/5xx, `<= 15s` request budget) rather than heavyweight reasoning models.
-- **Abuse Controls:** Hard `5,000`-character input cap, per-IP sliding window rate limiter (`10/min`, `30/hr`), and `DailyBudgetGuard` (`250 requests/day` and conservative `$5.00/day` worst-case cost reservation reconciled against actual token usage).
-- **Zero-LLM Math:** All cost/optimization updates occur in synchronous TypeScript (`< 2ms` client compute), avoiding extra LLM latency or cost on edits.
+## 3. Data Flow: Plain-English Input to Final Report
+
+1. **Untrusted Input -> Validated JSON:** A visitor writes a description (`<= 5,000` chars) and submits it to `POST /api/extract-workloads`. The server checks IP rate limits and reserves worst-case budget before sending the text inside `<untrusted_workload_description>` delimiters to Gemini 2.5 Flash.
+2. **User Review Before Math:** Gemini's response is parsed with Zod. Anything missing (especially `qualityRequirement`) stays flagged as missing/inferred in `ExtractionReviewPanel` until the user edits and confirms it into the main form (persisted in `localStorage`).
+3. **Deterministic Cost Calculation:** `calculatePortfolioCost` computes monthly/annual baseline USD spend, standalone caching, standalone 24h batching, ordered combined caching+batching, quality-aware routing (`40/60` or `60/40`), Meterline `-20%` committed capacity, and top 3 compatible alternatives.
+4. **Saving & Sharing:** Either the visitor submits their email under the results (`POST /api/leads/report`) or signs in to save a cloud workspace (`/api/workspaces`). Both generate a 256-bit random token, store only its `SHA-256` hash in Postgres, and serve `/reports/<token>` (plus a dynamic PNG OG card) via `get_shared_report_by_hash`, stripping email, company, and user IDs.
 
 ---
 
-## 7. Production Security, Serverless Caveats & Scaling to 10,000 Reports/Day
+## 4. How I Keep LLM Cost and Latency Bounded
 
-- **Current Security Baseline:** HTTP security headers (`next.config.ts`), `Cache-Control: no-store` on API routes, open-redirect-guarded `/auth/callback`, strict Postgres RLS policies + explicit role `GRANT`s, and `FileBudgetStore` (`os.tmpdir()` + in-memory fallback on Vercel).
-- **What We Would Change to Handle 10,000 Reports/Day:**
-  1. **Distributed Rate Limiting & Budget Guard:** Swap `InMemoryIpRateLimiter` and `FileBudgetStore` for **Upstash Redis** (sliding-window Lua script) or a **Supabase atomic counter RPC** so all Vercel Edge/Serverless containers share one `$5/day` ceiling and IP quota globally.
-  2. **Async Email & OG Image Caching:** Push outbound Resend email dispatches into a background queue (e.g., **Inngest / Upstash QStash**) so `POST /api/leads/report` returns in `< 150ms`, and cache immutable `valid` `/reports/[token]/opengraph-image` PNG responses at Vercel CDN (`Cache-Control: public, s-maxage=3600`, invalidated on owner revocation via short TTL or versioned query key).
-  3. **Read Replicas & Indexed Archival:** Partition/archive expired rows in `shared_reports` and `lead_reports`, and move `get_shared_report_by_hash` reads onto a Supabase read replica if public share traffic spikes from viral HN/X posts.
-  4. **Pricing Catalog Automation:** Move `PRICING_CATALOG` into a versioned DB/Edge Config table updated via scheduled verification CI checks rather than code deploys.
+- **Model & Output Caps:** Using `gemini-2.5-flash` with a strict `responseSchema` keeps JSON decoding fast (usually 1–3s) with capped output tokens and at most one transient retry.
+- **Input Size & Rate Limits:** Descriptions over `5,000` characters are rejected immediately before touching Gemini, and `InMemoryIpRateLimiter` caps callers at `10` requests/minute and `30` requests/hour per IP.
+- **Hard `$5/day` Budget Guard (`DailyBudgetGuard`):** Reserves conservative worst-case spend (`~$0.01114`/call) up front (`250` requests/day max, `$5.00/day` hard stop), then reconciles against actual Gemini usage metadata. On Vercel, `FileBudgetStore` writes to `os.tmpdir()` and retains an in-memory fallback if disk writes hit read-only restrictions.
+- **No LLM Calls on Edits:** Editing numbers, toggling Monthly/Annual, or sorting costs `0` tokens and runs locally in under `2ms`.
+
+---
+
+## 5. Project Structure
+
+```text
+supabase/migrations/   # Initial RLS schema, grants, lead_reports & lookup RPCs
+src/app/               # App Router pages, API routes, /reports/[token] + OG image
+src/components/        # Workload form, extraction review, dashboard, auth & cloud bars
+src/config/            # Versioned pricing catalog (v2026-12-14.2) & provider list
+src/lib/calculator/    # Pure BigInt cost engine & precision helpers
+src/lib/dashboard/     # Pure chart, table & KPI view-model transformers
+src/lib/extraction/    # Gemini client, prompt templates & response validator
+src/lib/security/      # Daily budget guard, IP rate limiter & SHA-256 token helpers
+src/lib/workspaces/    # RLS-scoped Supabase queries & API route helpers
+src/lib/leads/         # Zero-login lead capture persistence & Resend wrapper
+src/schemas/           # Zod schemas shared across UI and API routes
+```
+
+---
+
+## 6. What I Would Change to Handle 10,000 Reports a Day
+
+Right now, `InMemoryIpRateLimiter` and `FileBudgetStore` (`/tmp`) work great for low-traffic demos, but at `10,000` reports/day across multiple Vercel serverless instances:
+
+1. **Move rate limits & the `$5/day` counter to Upstash Redis (or an atomic Supabase RPC):** Each serverless container currently has its own memory and `/tmp`. A central Redis sliding window guarantees global accuracy across concurrent cold starts.
+2. **Offload Resend emails to a background queue:** Instead of awaiting Resend's HTTP call inside `POST /api/leads/report`, I'd push email jobs to QStash or Inngest so saving a report responds in `< 150ms` even if the email provider slows down.
+3. **Cache valid OG images at the CDN edge:** `/reports/[token]/opengraph-image` currently runs Node rendering per request. Caching `valid` responses for `10–60` minutes with `s-maxage` keeps repeat Slack/X crawls off the database.
+4. **Move the pricing catalog out of static TypeScript:** At scale, store verified model rates in a versioned Postgres/Edge Config table updated by an automated weekly pricing check rather than waiting on git deploys.
