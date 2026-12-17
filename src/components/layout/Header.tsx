@@ -45,6 +45,7 @@ export function Header() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={item.href === "/workspaces" ? false : undefined}
               className="whitespace-nowrap text-sm font-medium text-slate-600 transition-colors hover:text-slate-900"
             >
               {item.label}
@@ -85,6 +86,7 @@ export function Header() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={item.href === "/workspaces" ? false : undefined}
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
               >

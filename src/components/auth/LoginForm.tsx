@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, LogIn } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -27,7 +26,6 @@ export function LoginForm({
   initialMessage,
   initialError,
 }: LoginFormProps) {
-  const router = useRouter();
   const configured = isSupabaseConfigured();
 
   const [email, setEmail] = useState("");
@@ -74,8 +72,7 @@ export function LoginForm({
         nextPath.startsWith("/") && !nextPath.startsWith("//")
           ? nextPath
           : "/workspaces";
-      router.push(safeNext);
-      router.refresh();
+      window.location.assign(safeNext);
     } catch {
       setErrorMessage("Unable to sign in right now. Please try again.");
     } finally {

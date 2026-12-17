@@ -7,7 +7,7 @@ TokenWise is a free web app I built for startup engineers, tech leads, and found
 ## Live Deployment, Screenshots & Demo
 
 - **GitHub Repo:** `https://github.com/Pranay232323/TokenWise-AI-API-Cost-Optimizer`
-- **Live URL:** `[Add your Vercel URL after deploying]`
+- **Live URL:** https://tokenwise-optimizer.vercel.app/
 - **Demo Video (60–90s):** `[Add Loom / YouTube link after recording]`
 - **Screenshots:**
   - `[Screenshot 1: Plain-English Gemini extraction & review cards]`

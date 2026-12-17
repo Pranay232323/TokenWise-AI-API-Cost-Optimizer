@@ -113,6 +113,7 @@ export function AuthAccountMenu({
       >
         <Link
           href="/workspaces"
+          prefetch={false}
           onClick={onAction}
           className="inline-flex items-center gap-1.5 rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-medium text-teal-800 transition-colors hover:bg-teal-100"
         >
@@ -123,7 +124,7 @@ export function AuthAccountMenu({
         </Link>
 
         <Button asChild variant="outline" size="sm">
-          <Link href="/workspaces" onClick={onAction}>
+          <Link href="/workspaces" prefetch={false} onClick={onAction}>
             <FolderKanban className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Saved
           </Link>
