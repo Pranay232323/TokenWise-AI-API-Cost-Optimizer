@@ -8,11 +8,24 @@ TokenWise is a free web app I built for startup engineers, tech leads, and found
 
 - **GitHub Repo:** `https://github.com/Pranay232323/TokenWise-AI-API-Cost-Optimizer`
 - **Live URL:** https://tokenwise-optimizer.vercel.app/
-- **Demo Video (60–90s):** `[Add Loom / YouTube link after recording]`
-- **Screenshots:**
-  - `[Screenshot 1: Plain-English Gemini extraction & review cards]`
-  - `[Screenshot 2: Cost results dashboard & Recharts breakdown]`
-  - `[Screenshot 3: Public read-only /reports/<token> page & OG preview]`
+- **Demo Video (60–90s):** https://youtu.be/vIcSbtPgQBY
+
+### Screenshots
+
+#### 1. Plain-English Workload Intake (Gemini Extraction)
+![Plain-English AI Intake](public/screenshots/1-plain-english-intake.png)
+
+#### 2. Results Dashboard & Recharts Analytics
+![Dashboard Charts](public/screenshots/2-dashboard-charts.png)
+
+#### 3. Optimization Levers (Caching, Batching, Routing & Meterline -20%)
+![Optimization Levers](public/screenshots/3-optimization-levers.png)
+
+#### 4. Public Read-Only Shared Report (`/reports/[token]`)
+![Public Shared Report](public/screenshots/4-public-shared-report.png)
+
+#### 5. Zero-Login Report Saving & Share Link Generation
+![Lead Capture and Share Link](public/screenshots/5-lead-capture-share.png)
 
 ---
 
